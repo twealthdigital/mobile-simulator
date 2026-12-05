@@ -26,6 +26,7 @@ interface FloatingControlDockProps {
   onToggleAddressBar: () => void;
   onToggleNavControls: () => void;
   onToggleTopSafeArea: () => void;
+  onToggleTopBlur: () => void;
   onTriggerNotification: () => void;
   onTriggerIncomingCall: () => void;
   onTriggerFaceId: () => void;
@@ -51,6 +52,7 @@ export const FloatingControlDock: React.FC<FloatingControlDockProps> = ({
   onToggleAddressBar,
   onToggleNavControls,
   onToggleTopSafeArea,
+  onToggleTopBlur,
   onTriggerNotification,
   onTriggerIncomingCall,
   onTriggerFaceId,
@@ -84,6 +86,7 @@ export const FloatingControlDock: React.FC<FloatingControlDockProps> = ({
               onToggleAddressBar={onToggleAddressBar}
               onToggleNavControls={onToggleNavControls}
               onToggleTopSafeArea={onToggleTopSafeArea}
+              onToggleTopBlur={onToggleTopBlur}
               onTriggerNotification={onTriggerNotification}
               onTriggerIncomingCall={onTriggerIncomingCall}
               onTriggerFaceId={onTriggerFaceId}
