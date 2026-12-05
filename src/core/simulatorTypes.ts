@@ -40,6 +40,7 @@ export interface SimulatorState {
   showNavControls: boolean;
   showDesktopHeader: boolean;
   showTopSafeArea: boolean;
+  showTopBlur: boolean;
   touchDragMode: boolean;
   settingsOpen: boolean;
   phoneScale: number;

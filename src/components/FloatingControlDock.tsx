@@ -101,7 +101,7 @@ export const FloatingControlDock: React.FC<FloatingControlDockProps> = ({
       <div
         data-floating-surface="true"
         data-testid="floating-control-rail"
-        className="w-[50px] rounded-[26px] liquid-glass-pill p-1.5 flex flex-col items-center gap-1.5 shadow-[0_18px_42px_rgba(0,0,0,0.58)]"
+        className="w-[50px] rounded-[26px] bg-black border border-white/15 p-1.5 flex flex-col items-center gap-1.5 shadow-[0_18px_42px_rgba(0,0,0,0.58)]"
       >
         {/* Drag Handle for moving floating phone on Windows */}
         <div
