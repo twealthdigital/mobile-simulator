@@ -263,6 +263,7 @@ export default function App() {
           orientation={state.orientation}
           effectiveScale={floatingLayout.effectiveScale}
           showTopSafeArea={state.showTopSafeArea}
+          showTopBlur={state.showTopBlur}
           volume={state.volume}
           isMuted={state.isMuted}
           volumeHudVisible={state.volumeHudVisible}
@@ -333,6 +334,7 @@ export default function App() {
           onToggleAddressBar={() => dispatch({ type: 'TOGGLE_ADDRESS_BAR' })}
           onToggleNavControls={() => dispatch({ type: 'TOGGLE_NAV_CONTROLS' })}
           onToggleTopSafeArea={() => dispatch({ type: 'TOGGLE_TOP_SAFE_AREA' })}
+          onToggleTopBlur={() => dispatch({ type: 'TOGGLE_TOP_BLUR' })}
           onTriggerNotification={handleTriggerSampleNotification}
           onTriggerIncomingCall={handleTriggerCall}
           onTriggerFaceId={handleTriggerFaceId}
