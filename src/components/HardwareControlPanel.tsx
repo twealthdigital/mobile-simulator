@@ -30,6 +30,7 @@ interface HardwareControlPanelProps {
   onToggleAddressBar: () => void;
   onToggleNavControls: () => void;
   onToggleTopSafeArea: () => void;
+  onToggleTopBlur: () => void;
   onTriggerNotification: () => void;
   onTriggerIncomingCall: () => void;
   onTriggerFaceId: () => void;
@@ -59,6 +60,7 @@ export const HardwareControlPanel: React.FC<HardwareControlPanelProps> = ({
   onToggleAddressBar,
   onToggleNavControls,
   onToggleTopSafeArea,
+  onToggleTopBlur,
   onTriggerNotification,
   onTriggerIncomingCall,
   onTriggerFaceId,
@@ -248,7 +250,19 @@ export const HardwareControlPanel: React.FC<HardwareControlPanelProps> = ({
               state.showTopSafeArea ? 'text-zinc-400' : 'text-sky-300'
             }`}
           >
-            {state.showTopSafeArea ? 'Standard' : 'Edge Blur'}
+            {state.showTopSafeArea ? 'Standard' : 'Edge-to-Edge'}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onToggleTopBlur}
+          aria-pressed={state.showTopBlur}
+          className={state.showTopBlur ? btnActive : btnNeutral}
+        >
+          <span>Top Blur</span>
+          <span className="text-[11px] font-semibold">
+            {state.showTopBlur ? 'On' : 'Off'}
           </span>
         </button>
       </section>
