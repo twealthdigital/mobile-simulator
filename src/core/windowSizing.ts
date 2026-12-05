@@ -1,0 +1,83 @@
+import type { Orientation } from './simulatorTypes';
+
+export const PHONE_BASE_PORTRAIT = { width: 428, height: 892 } as const;
+export const PHONE_BASE_LANDSCAPE = { width: 886, height: 428 } as const;
+
+export const PHONE_SCALE_STEPS = [0.78, 0.9, 1.05, 1.2, 1.35] as const;
+export const DEFAULT_PHONE_SCALE = 0.9;
+
+export function clampPhoneScale(scale: number): number {
+  if (!Number.isFinite(scale)) return DEFAULT_PHONE_SCALE;
+  return Math.max(0.65, Math.min(1.45, Number(scale.toFixed(2))));
+}
+
+export function getNextPhoneScale(current: number): number {
+  const normalized = clampPhoneScale(current);
+  for (const step of PHONE_SCALE_STEPS) {
+    if (step > normalized + 0.02) return step;
+  }
+  return PHONE_SCALE_STEPS[0];
+}
+
+export interface FloatingLayoutInput {
+  orientation: Orientation;
+  phoneScale: number;
+  settingsOpen: boolean;
+  maxWidth: number;
+  maxHeight: number;
+}
+
+export interface FloatingLayoutResult {
+  phoneWidth: number;
+  phoneHeight: number;
+  effectiveScale: number;
+  windowWidth: number;
+  windowHeight: number;
+}
+
+/**
+ * Computes tightly-fitted floating window dimensions and preserves exact
+ * iPhone 18 Pro Max portrait or landscape proportions within screen bounds.
+ */
+export function computeFloatingWindowSize(input: FloatingLayoutInput): FloatingLayoutResult {
+  const base =
+    input.orientation === 'portrait' ? PHONE_BASE_PORTRAIT : PHONE_BASE_LANDSCAPE;
+
+  const dockRailWidth = 64;
+  const settingsPanelWidth = input.settingsOpen ? 332 : 0;
+  const horizontalPadding = 44;
+  const verticalPadding = 32;
+
+  const reservedSideWidth = dockRailWidth + settingsPanelWidth + horizontalPadding;
+  const minSettingsHeight = input.settingsOpen ? 640 : 320;
+
+  const maxAvailPhoneW = Math.max(240, input.maxWidth - reservedSideWidth);
+  const maxAvailPhoneH = Math.max(240, input.maxHeight - verticalPadding);
+
+  const fitScaleW = maxAvailPhoneW / base.width;
+  const fitScaleH = maxAvailPhoneH / base.height;
+  const maxFitScale = Math.min(fitScaleW, fitScaleH);
+
+  const requested = clampPhoneScale(input.phoneScale);
+  const effectiveScale = Number(Math.max(0.55, Math.min(requested, maxFitScale)).toFixed(3));
+
+  const phoneWidth = Math.round(base.width * effectiveScale);
+  const phoneHeight = Math.round(base.height * effectiveScale);
+
+  const windowWidth = Math.min(
+    input.maxWidth,
+    phoneWidth + reservedSideWidth
+  );
+  const windowHeight = Math.min(
+    input.maxHeight,
+    Math.max(phoneHeight + verticalPadding, minSettingsHeight)
+  );
+
+  return {
+    phoneWidth,
+    phoneHeight,
+    effectiveScale,
+    windowWidth,
+    windowHeight,
+  };
+}

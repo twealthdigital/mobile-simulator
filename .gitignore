@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-electron/
+release/
+coverage/
+.playwright-cli/
+.DS_Store
+Thumbs.db
+*.log
+*.exe
+*.blockmap
+.env*
+!.env.example
+

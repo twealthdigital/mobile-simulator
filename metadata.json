@@ -1,0 +1,6 @@
+{
+  "name": "iPhone 18 Pro Max Simulator",
+  "description": "Premium desktop iPhone 18 Pro Max browser simulator with Liquid Glass UI, reactive Dynamic Island, functional iOS keyboard, Face ID simulation, and Touch/Drag gestures.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

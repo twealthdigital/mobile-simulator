@@ -1,0 +1,51 @@
+{
+  "name": "iphone-18-pro-max-simulator",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Standalone Windows desktop iPhone 18 Pro Max browser simulator built with Electron, React, and TypeScript.",
+  "author": "iPhone 18 Pro Max Simulator Contributors",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "dist-electron/main.cjs",
+  "scripts": {
+    "dev": "vite --port=3000 --host=0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview",
+    "clean": "rm -rf dist dist-electron release server.js",
+    "lint": "tsc --noEmit",
+    "test": "tsx --test src/core/core.test.ts",
+    "icons": "node scripts/build-icons.mjs",
+    "build:electron": "npm run build && npm run icons && esbuild electron/main.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/main.cjs && esbuild electron/preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/preload.cjs && esbuild electron/webview-preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist-electron/webview-preload.cjs",
+    "electron:dev": "node scripts/run-electron-dev.mjs",
+    "electron:start": "npm run build:electron && electron .",
+    "dist:win": "npm run build:electron && electron-builder --win --x64",
+    "dist:win:portable": "npm run build:electron && electron-builder --win portable --x64"
+  },
+  "dependencies": {
+    "@google/genai": "^2.4.0",
+    "@tailwindcss/vite": "^4.3.3",
+    "@vitejs/plugin-react": "^6.1.1",
+    "lucide-react": "^0.546.0",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "vite": "^8.3.0",
+    "express": "^4.21.2",
+    "dotenv": "^17.2.3",
+    "motion": "^12.23.24"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.4.21",
+    "concurrently": "^10.1.0",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.25.0",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.21.0",
+    "typescript": "^7.0.2",
+    "wait-on": "^9.5.1"
+  }
+}
