@@ -19,6 +19,7 @@ export type SimulatorAction =
   | { type: 'TOGGLE_NAV_CONTROLS' }
   | { type: 'TOGGLE_DESKTOP_HEADER' }
   | { type: 'TOGGLE_TOP_SAFE_AREA' }
+  | { type: 'TOGGLE_TOP_BLUR' }
   | { type: 'TOGGLE_TOUCH_DRAG' }
   | { type: 'TOGGLE_SETTINGS' }
   | { type: 'SET_SETTINGS_OPEN'; open: boolean }
@@ -51,6 +52,7 @@ export const INITIAL_SIMULATOR_STATE: SimulatorState = {
   showNavControls: true,
   showDesktopHeader: false,
   showTopSafeArea: true,
+  showTopBlur: true,
   touchDragMode: false,
   settingsOpen: false,
   phoneScale: DEFAULT_PHONE_SCALE,
@@ -161,6 +163,12 @@ export function simulatorReducer(
       return {
         ...state,
         showTopSafeArea: !state.showTopSafeArea,
+      };
+
+    case 'TOGGLE_TOP_BLUR':
+      return {
+        ...state,
+        showTopBlur: !state.showTopBlur,
       };
 
     case 'TOGGLE_TOUCH_DRAG':
