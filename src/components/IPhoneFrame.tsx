@@ -17,6 +17,7 @@ interface IPhoneFrameProps {
   orientation: Orientation;
   effectiveScale: number;
   showTopSafeArea: boolean;
+  showTopBlur: boolean;
   volume: number;
   isMuted: boolean;
   volumeHudVisible: boolean;
@@ -52,6 +53,7 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
   orientation,
   effectiveScale,
   showTopSafeArea,
+  showTopBlur,
   volume,
   isMuted,
   volumeHudVisible,
@@ -303,7 +305,7 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
               }`}
             >
               {/* Deep faded blur veil when Top Safe Area is hidden (edge-to-edge full-bleed mode) */}
-              {!showTopSafeArea && (
+              {!showTopSafeArea && showTopBlur && (
                 <div
                   aria-hidden="true"
                   data-testid="top-safe-area-blur"
