@@ -14,4 +14,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   setIgnoreMouseEvents: (ignore: boolean) =>
     ipcRenderer.send('window:set-ignore-mouse', ignore),
   webSearch: (query: string) => ipcRenderer.invoke('web:search', query),
+  captureWebview: (request: { webContentsId: number; scale: number }) =>
+    ipcRenderer.invoke('webview:capture', request),
 });

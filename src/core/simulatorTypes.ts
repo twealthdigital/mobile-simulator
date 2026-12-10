@@ -1,3 +1,5 @@
+import type { PixelRatioMode } from './renderScale';
+
 export type Orientation = 'portrait' | 'landscape';
 
 export type FaceIdStatus = 'idle' | 'scanning' | 'success' | 'failed';
@@ -44,6 +46,7 @@ export interface SimulatorState {
   touchDragMode: boolean;
   settingsOpen: boolean;
   phoneScale: number;
+  pixelRatioMode: PixelRatioMode;
   siriOpen: boolean;
   keyboardOpen: boolean;
   focusedInputLabel: string;

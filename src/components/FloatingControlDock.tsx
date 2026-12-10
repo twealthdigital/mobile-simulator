@@ -8,6 +8,7 @@ import {
   Smartphone,
   X,
 } from 'lucide-react';
+import type { PixelRatioMode } from '../core/renderScale';
 import type { SimulatorState } from '../core/simulatorTypes';
 import { HardwareControlPanel } from './HardwareControlPanel';
 
@@ -16,6 +17,8 @@ interface FloatingControlDockProps {
   onToggleSettings: () => void;
   onCyclePhoneScale: () => void;
   onSetPhoneScale: (scale: number) => void;
+  onSetPixelRatio: (mode: PixelRatioMode) => void;
+  onCaptureScreenshot: () => void;
   onMinimizeWindow: () => void;
   onCloseWindow: () => void;
   onReload: () => void;
@@ -42,6 +45,8 @@ export const FloatingControlDock: React.FC<FloatingControlDockProps> = ({
   onToggleSettings,
   onCyclePhoneScale,
   onSetPhoneScale,
+  onSetPixelRatio,
+  onCaptureScreenshot,
   onMinimizeWindow,
   onCloseWindow,
   onReload,
@@ -80,6 +85,8 @@ export const FloatingControlDock: React.FC<FloatingControlDockProps> = ({
               onReload={onReload}
               onToggleOrientation={onToggleOrientation}
               onSetPhoneScale={onSetPhoneScale}
+              onSetPixelRatio={onSetPixelRatio}
+              onCaptureScreenshot={onCaptureScreenshot}
               onVolumeHoldStart={onVolumeHoldStart}
               onVolumeHoldEnd={onVolumeHoldEnd}
               onToggleMute={onToggleMute}

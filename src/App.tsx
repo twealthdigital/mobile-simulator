@@ -7,6 +7,7 @@ import {
 import type { SimulatorNotification } from './core/simulatorTypes';
 import type { SiriIntent } from './core/siriUtils';
 import { computeFloatingWindowSize } from './core/windowSizing';
+import { useDisplayPixelRatio } from './hooks/useDisplayPixelRatio';
 import { DesktopShell } from './components/DesktopShell';
 import {
   EmbeddedBrowser,
@@ -70,12 +71,14 @@ export default function App() {
     return () => window.removeEventListener('resize', handleResize);
   }, [isElectron]);
 
+  const displayDpr = useDisplayPixelRatio();
   const floatingLayout = computeFloatingWindowSize({
     orientation: state.orientation,
     phoneScale: state.phoneScale,
     settingsOpen: state.settingsOpen,
     maxWidth: workArea.width,
     maxHeight: workArea.height,
+    deviceScaleFactor: displayDpr,
   });
 
   useEffect(() => {
@@ -301,6 +304,7 @@ export default function App() {
             siriOpen={state.siriOpen}
             keyboardOpen={state.keyboardOpen}
             resetCounter={state.resetCounter}
+            pixelRatioMode={state.pixelRatioMode}
             onLoadingChange={handleLoadingChange}
             onSiteChange={handleSiteChange}
             onKeyboardFocusChange={handleKeyboardFocusChange}
@@ -316,6 +320,10 @@ export default function App() {
           onToggleSettings={() => dispatch({ type: 'TOGGLE_SETTINGS' })}
           onCyclePhoneScale={() => dispatch({ type: 'CYCLE_PHONE_SCALE' })}
           onSetPhoneScale={(scale) => dispatch({ type: 'SET_PHONE_SCALE', scale })}
+          onSetPixelRatio={(mode) => dispatch({ type: 'SET_PIXEL_RATIO', mode })}
+          onCaptureScreenshot={() => {
+            void browserRef.current?.captureScreenshot();
+          }}
           onMinimizeWindow={() => {
             window.electronAPI?.minimizeWindow().catch(() => {});
           }}

@@ -112,12 +112,15 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
       }}
     >
       <div
-        className="relative shrink-0 transition-transform duration-200 ease-out"
+        className="relative shrink-0"
         style={{
           width: baseW,
           height: baseH,
-          transform: effectiveScale !== 1 ? `scale(${effectiveScale})` : undefined,
-          transformOrigin: 'center center',
+          // CSS zoom (not transform: scale) so Chromium lays out and rasterises the
+          // chassis AND the embedded <webview> at the real on-screen size. A transform
+          // makes the webview render at 1x and then bitmap-resamples it, which is the
+          // cause of soft text. Zoom keeps the guest's CSS viewport unchanged.
+          zoom: effectiveScale !== 1 ? effectiveScale : undefined,
         }}
       >
       <motion.div

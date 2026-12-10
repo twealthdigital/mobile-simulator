@@ -296,3 +296,41 @@ test('webSearch filters Wikipedia by default, parses Bing RSS/images, and blocks
   assert.equal(isSafePublicProxyUrl('http://192.168.1.10'), false);
   assert.equal(isSafePublicProxyUrl('file:///etc/passwd'), false);
 });
+
+test('render scale: screenshot scale resolves 1x/2x/3x, auto = native iPhone 3x', async () => {
+  const { resolveCaptureScale } = await import('./renderScale');
+  for (const mode of [1, 2, 3] as const) assert.equal(resolveCaptureScale(mode), mode);
+  assert.equal(resolveCaptureScale('auto'), 3);
+});
+
+test('render scale: snapping lands the phone width on whole device pixels', async () => {
+  const { snapScaleToDevicePixels } = await import('./renderScale');
+  for (const dpr of [1, 1.25, 1.5, 2, 3]) {
+    for (const scale of [0.78, 0.9, 1.05, 1.2, 1.35]) {
+      const snapped = snapScaleToDevicePixels(scale, 428, dpr);
+      const px = 428 * snapped * dpr;
+      assert.ok(Math.abs(px - Math.round(px)) < 1e-3, `dpr ${dpr} scale ${scale} -> ${px}`);
+      assert.ok(Math.abs(snapped - scale) < 0.01, 'snap must not visibly change the size');
+    }
+  }
+});
+
+test('window sizing: snapping is opt-in and never exceeds the available space', () => {
+  const base = { orientation: 'portrait' as const, phoneScale: 0.9, settingsOpen: false, maxWidth: 1920, maxHeight: 1080 };
+  const legacy = computeFloatingWindowSize(base);
+  const snapped = computeFloatingWindowSize({ ...base, deviceScaleFactor: 1.25 });
+  assert.equal(legacy.effectiveScale, 0.9);
+  assert.ok(Math.abs(snapped.effectiveScale - 0.9) < 0.01);
+  const tight = computeFloatingWindowSize({ ...base, maxHeight: 700, phoneScale: 1.35, deviceScaleFactor: 2 });
+  const untouched = computeFloatingWindowSize({ ...base, maxHeight: 700, phoneScale: 1.35 });
+  assert.ok(tight.effectiveScale <= untouched.effectiveScale + 0.001);
+});
+
+test('reducer: pixel ratio mode is selectable, validated and reset', () => {
+  assert.equal(INITIAL_SIMULATOR_STATE.pixelRatioMode, 'auto');
+  const s2 = simulatorReducer(INITIAL_SIMULATOR_STATE, { type: 'SET_PIXEL_RATIO', mode: 3 });
+  assert.equal(s2.pixelRatioMode, 3);
+  const bad = simulatorReducer(s2, { type: 'SET_PIXEL_RATIO', mode: 7 as never });
+  assert.equal(bad.pixelRatioMode, 3);
+  assert.equal(simulatorReducer(s2, { type: 'RESET_SIMULATOR' }).pixelRatioMode, 'auto');
+});

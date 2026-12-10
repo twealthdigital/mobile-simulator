@@ -11,6 +11,10 @@ export interface ElectronBridgeAPI {
   setWindowSize: (width: number, height: number) => Promise<void>;
   setIgnoreMouseEvents: (ignore: boolean) => void;
   webSearch: (query: string) => Promise<WebSearchResponse>;
+  captureWebview: (request: {
+    webContentsId: number;
+    scale: number;
+  }) => Promise<{ path: string; width: number; height: number; scale: number } | null>;
 }
 
 export interface ElectronWebviewElement extends HTMLElement {
@@ -25,6 +29,7 @@ export interface ElectronWebviewElement extends HTMLElement {
   stop: () => void;
   getURL: () => string;
   getTitle: () => string;
+  getWebContentsId: () => number;
   send: (channel: string, ...args: unknown[]) => void;
   executeJavaScript: (code: string) => Promise<unknown>;
   loadURL: (url: string) => Promise<void>;

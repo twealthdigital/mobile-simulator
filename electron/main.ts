@@ -1,4 +1,5 @@
-import { app, BrowserWindow, ipcMain, Menu, screen, session } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, screen, session, webContents } from 'electron';
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { fetchLiveWebSearch } from '../src/core/webSearch';
@@ -26,6 +27,15 @@ function isAllowedWebviewUrl(rawUrl: string): boolean {
   } catch {
     return false;
   }
+}
+
+// Only the simulator shell that hosts a <webview> may capture it.
+function resolveOwnedWebview(sender: Electron.WebContents, id: unknown): Electron.WebContents | null {
+  if (typeof id !== 'number') return null;
+  const guest = webContents.fromId(id);
+  if (!guest || guest.isDestroyed() || guest.getType() !== 'webview') return null;
+  if (guest.hostWebContents !== sender) return null;
+  return guest;
 }
 
 function getWorkAreaBounds() {
@@ -205,6 +215,72 @@ app.whenReady().then(() => {
       mainWindow.setIgnoreMouseEvents(false);
     }
   });
+
+  // Lossless native-resolution capture of the guest viewport. The guest is
+  // re-rendered at `scale` (not downscaled from the on-screen bitmap) and saved
+  // as PNG with no re-compression.
+  ipcMain.handle(
+    'webview:capture',
+    async (event, raw: { webContentsId?: number; scale?: number }) => {
+      const guest = resolveOwnedWebview(event.sender, raw?.webContentsId);
+      if (!guest) return null;
+      const scale = Math.max(1, Math.min(4, Math.round(Number(raw?.scale) || 1)));
+
+      let png: Buffer | null = null;
+      let cssWidth = 0;
+      let cssHeight = 0;
+      const alreadyAttached = guest.debugger.isAttached();
+      try {
+        if (!alreadyAttached) guest.debugger.attach('1.3');
+        // The page's real CSS viewport (unchanged by the on-screen phone scale).
+        const layout = (await guest.debugger.sendCommand('Page.getLayoutMetrics')) as {
+          cssVisualViewport: { clientWidth: number; clientHeight: number };
+        };
+        cssWidth = Math.round(layout.cssVisualViewport.clientWidth);
+        cssHeight = Math.round(layout.cssVisualViewport.clientHeight);
+        const shot = (await guest.debugger.sendCommand('Page.captureScreenshot', {
+          format: 'png',
+          fromSurface: true,
+          clip: { x: 0, y: 0, width: cssWidth, height: cssHeight, scale },
+        })) as { data: string };
+        png = Buffer.from(shot.data, 'base64');
+      } catch {
+        png = null;
+      } finally {
+        if (!alreadyAttached) {
+          try {
+            guest.debugger.detach();
+          } catch {
+            // already detached
+          }
+        }
+      }
+      if (!png) return null;
+
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      const defaultPath = path.join(
+        app.getPath('pictures'),
+        `iphone-simulator-${stamp}-${scale}x.png`
+      );
+      const parent = mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
+      const options = {
+        title: 'Save simulator screenshot',
+        defaultPath,
+        filters: [{ name: 'PNG image', extensions: ['png'] }],
+      };
+      const choice = parent
+        ? await dialog.showSaveDialog(parent, options)
+        : await dialog.showSaveDialog(options);
+      if (choice.canceled || !choice.filePath) return null;
+      await fs.writeFile(choice.filePath, png);
+      return {
+        path: choice.filePath,
+        width: cssWidth * scale,
+        height: cssHeight * scale,
+        scale,
+      };
+    }
+  );
 
   ipcMain.handle('web:search', async (_event, query: string) => {
     return fetchLiveWebSearch(typeof query === 'string' ? query : '');

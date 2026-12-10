@@ -1,4 +1,5 @@
 import type { Orientation } from './simulatorTypes';
+import { snapScaleToDevicePixels } from './renderScale';
 
 export const PHONE_BASE_PORTRAIT = { width: 428, height: 892 } as const;
 export const PHONE_BASE_LANDSCAPE = { width: 886, height: 428 } as const;
@@ -25,6 +26,8 @@ export interface FloatingLayoutInput {
   settingsOpen: boolean;
   maxWidth: number;
   maxHeight: number;
+  /** Display pixel ratio. When given, the phone scale is snapped to whole device pixels. */
+  deviceScaleFactor?: number;
 }
 
 export interface FloatingLayoutResult {
@@ -59,7 +62,13 @@ export function computeFloatingWindowSize(input: FloatingLayoutInput): FloatingL
   const maxFitScale = Math.min(fitScaleW, fitScaleH);
 
   const requested = clampPhoneScale(input.phoneScale);
-  const effectiveScale = Number(Math.max(0.55, Math.min(requested, maxFitScale)).toFixed(3));
+  const fittedScale = Math.max(0.55, Math.min(requested, maxFitScale));
+  let effectiveScale = Number(fittedScale.toFixed(3));
+  if (input.deviceScaleFactor !== undefined) {
+    const snapped = snapScaleToDevicePixels(fittedScale, base.width, input.deviceScaleFactor);
+    // Never snap up past the space that is actually available.
+    effectiveScale = snapped <= maxFitScale + 1e-6 ? snapped : Number(fittedScale.toFixed(3));
+  }
 
   const phoneWidth = Math.round(base.width * effectiveScale);
   const phoneHeight = Math.round(base.height * effectiveScale);

@@ -17,6 +17,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { PIXEL_RATIO_MODES, type PixelRatioMode } from '../core/renderScale';
 import type { SimulatorState } from '../core/simulatorTypes';
 
 interface HardwareControlPanelProps {
@@ -24,6 +25,8 @@ interface HardwareControlPanelProps {
   onReload: () => void;
   onToggleOrientation: () => void;
   onSetPhoneScale: (scale: number) => void;
+  onSetPixelRatio: (mode: PixelRatioMode) => void;
+  onCaptureScreenshot: () => void;
   onVolumeHoldStart: (dir: 'up' | 'down') => void;
   onVolumeHoldEnd: () => void;
   onToggleMute: () => void;
@@ -54,6 +57,8 @@ export const HardwareControlPanel: React.FC<HardwareControlPanelProps> = ({
   onReload,
   onToggleOrientation,
   onSetPhoneScale,
+  onSetPixelRatio,
+  onCaptureScreenshot,
   onVolumeHoldStart,
   onVolumeHoldEnd,
   onToggleMute,
@@ -229,6 +234,38 @@ export const HardwareControlPanel: React.FC<HardwareControlPanelProps> = ({
               );
             })}
           </div>
+          <div className="grid grid-cols-4 gap-1.5 mt-2" role="group" aria-label="Screenshot resolution">
+            {PIXEL_RATIO_MODES.map((mode) => {
+              const active = state.pixelRatioMode === mode;
+              return (
+                <button
+                  key={String(mode)}
+                  type="button"
+                  onClick={() => onSetPixelRatio(mode)}
+                  aria-pressed={active}
+                  title={
+                    mode === 'auto'
+                      ? 'Screenshot at native iPhone density (3x)'
+                      : `Screenshot at ${mode}x`
+                  }
+                  className={`py-1 rounded-lg text-[11px] font-medium border transition-colors ${
+                    active
+                      ? 'bg-sky-500/20 border-sky-400/50 text-sky-200'
+                      : 'bg-white/[0.04] hover:bg-white/[0.08] border-white/10 text-zinc-400'
+                  }`}
+                >
+                  {mode === 'auto' ? 'Auto' : `${mode}x`}
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            onClick={onCaptureScreenshot}
+            className="w-full mt-2 py-1.5 rounded-lg text-[11px] font-medium border bg-white/[0.04] hover:bg-white/[0.08] border-white/10 text-zinc-300 transition-colors"
+          >
+            Save screenshot (lossless PNG)
+          </button>
         </div>
 
         <button

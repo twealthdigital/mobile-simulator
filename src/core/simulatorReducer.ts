@@ -5,6 +5,7 @@ import {
   SimulatorNotification,
   SimulatorState,
 } from './simulatorTypes';
+import { isPixelRatioMode, type PixelRatioMode } from './renderScale';
 import { clampPhoneScale, DEFAULT_PHONE_SCALE, getNextPhoneScale } from './windowSizing';
 
 export type SimulatorAction =
@@ -25,6 +26,7 @@ export type SimulatorAction =
   | { type: 'SET_SETTINGS_OPEN'; open: boolean }
   | { type: 'SET_PHONE_SCALE'; scale: number }
   | { type: 'CYCLE_PHONE_SCALE' }
+  | { type: 'SET_PIXEL_RATIO'; mode: PixelRatioMode }
   | { type: 'SET_SIRI_OPEN'; open: boolean }
   | { type: 'SET_KEYBOARD_OPEN'; open: boolean; label?: string }
   | { type: 'SET_LOADING'; isLoading: boolean; host?: string }
@@ -56,6 +58,7 @@ export const INITIAL_SIMULATOR_STATE: SimulatorState = {
   touchDragMode: false,
   settingsOpen: false,
   phoneScale: DEFAULT_PHONE_SCALE,
+  pixelRatioMode: 'auto',
   siriOpen: false,
   keyboardOpen: false,
   focusedInputLabel: '',
@@ -194,6 +197,9 @@ export function simulatorReducer(
         ...state,
         phoneScale: clampPhoneScale(action.scale),
       };
+
+    case 'SET_PIXEL_RATIO':
+      return isPixelRatioMode(action.mode) ? { ...state, pixelRatioMode: action.mode } : state;
 
     case 'CYCLE_PHONE_SCALE':
       return {

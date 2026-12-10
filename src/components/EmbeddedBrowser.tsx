@@ -26,6 +26,7 @@ import {
   type BrowserHistoryState,
 } from '../core/browserUtils';
 import { applyVirtualKeyToValue, type VirtualKeyAction } from '../core/keyboardUtils';
+import { resolveCaptureScale, type PixelRatioMode } from '../core/renderScale';
 import type { Orientation } from '../core/simulatorTypes';
 import type { ElectronWebviewElement } from '../types/electron';
 import { useTouchDragScroll } from '../hooks/useTouchDragScroll';
@@ -37,6 +38,7 @@ export interface EmbeddedBrowserHandle {
   navigate: (rawInput: string) => void;
   reset: () => void;
   focusExternalInput: (el: HTMLInputElement | HTMLTextAreaElement, label: string) => void;
+  captureScreenshot: () => Promise<{ path: string; width: number; height: number; scale: number } | null>;
 }
 
 interface EmbeddedBrowserProps {
@@ -47,6 +49,7 @@ interface EmbeddedBrowserProps {
   siriOpen: boolean;
   keyboardOpen: boolean;
   resetCounter: number;
+  pixelRatioMode: PixelRatioMode;
   onLoadingChange: (isLoading: boolean, host: string) => void;
   onSiteChange?: (url: string, host: string) => void;
   onKeyboardFocusChange: (open: boolean, label?: string) => void;
@@ -65,6 +68,7 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
   siriOpen,
   keyboardOpen,
   resetCounter,
+  pixelRatioMode,
   onLoadingChange,
   onSiteChange,
   onKeyboardFocusChange,
@@ -380,8 +384,29 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
         setActiveInputText(el.value);
         onKeyboardFocusChange(true, label);
       },
+      captureScreenshot: async () => {
+        const wv = webviewElRef.current;
+        const api = window.electronAPI;
+        if (!isElectron || !wv || !api?.captureWebview) {
+          onNotify('Screenshot unavailable', 'Open a web page in the desktop app to capture it.');
+          return null;
+        }
+        try {
+          const result = await api.captureWebview({
+            webContentsId: wv.getWebContentsId(),
+            scale: resolveCaptureScale(pixelRatioMode),
+          });
+          if (result) {
+            onNotify('Screenshot saved', `${result.width}\u00d7${result.height} PNG (${result.scale}x)`);
+          }
+          return result;
+        } catch {
+          onNotify('Screenshot failed', 'The page could not be captured.');
+          return null;
+        }
+      },
     };
-  }, [browserRef, handleReload, navigateTo, onKeyboardFocusChange]);
+  }, [browserRef, handleReload, navigateTo, onKeyboardFocusChange, onNotify, isElectron, pixelRatioMode]);
 
   useEffect(() => {
     if (resetCounter > 0) {
