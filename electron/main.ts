@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, screen, session, webContents } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, screen, session } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -27,15 +27,6 @@ function isAllowedWebviewUrl(rawUrl: string): boolean {
   } catch {
     return false;
   }
-}
-
-// Only the simulator shell that hosts a <webview> may capture it.
-function resolveOwnedWebview(sender: Electron.WebContents, id: unknown): Electron.WebContents | null {
-  if (typeof id !== 'number') return null;
-  const guest = webContents.fromId(id);
-  if (!guest || guest.isDestroyed() || guest.getType() !== 'webview') return null;
-  if (guest.hostWebContents !== sender) return null;
-  return guest;
 }
 
 function getWorkAreaBounds() {
@@ -216,71 +207,93 @@ app.whenReady().then(() => {
     }
   });
 
-  // Lossless native-resolution capture of the guest viewport. The guest is
-  // re-rendered at `scale` (not downscaled from the on-screen bitmap) and saved
-  // as PNG with no re-compression.
   ipcMain.handle(
-    'webview:capture',
-    async (event, raw: { webContentsId?: number; scale?: number }) => {
-      const guest = resolveOwnedWebview(event.sender, raw?.webContentsId);
-      if (!guest) return null;
-      const scale = Math.max(1, Math.min(4, Math.round(Number(raw?.scale) || 1)));
+    'phone:capture',
+    async (
+      event,
+      raw: { rect?: { x?: number; y?: number; width?: number; height?: number }; scale?: number }
+    ) => {
+      if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) {
+        throw new Error('Phone screenshots can only be captured by the simulator window.');
+      }
 
-      let png: Buffer | null = null;
-      let cssWidth = 0;
-      let cssHeight = 0;
-      const alreadyAttached = guest.debugger.isAttached();
+      const rect = raw?.rect;
+      const x = Math.round(Number(rect?.x));
+      const y = Math.round(Number(rect?.y));
+      const width = Math.round(Number(rect?.width));
+      const height = Math.round(Number(rect?.height));
+      const scale = Math.max(1, Math.min(4, Math.round(Number(raw?.scale) || 1)));
+      const [viewportWidth, viewportHeight] = mainWindow.getContentSize();
+      if (
+        ![x, y, width, height].every(Number.isFinite) ||
+        x < 0 ||
+        y < 0 ||
+        width < 1 ||
+        height < 1 ||
+        x + width > viewportWidth ||
+        y + height > viewportHeight ||
+        width * height > 2_500_000
+      ) {
+        throw new Error('The phone screen capture region is invalid.');
+      }
+
+      const contents = mainWindow.webContents;
+      const alreadyAttached = contents.debugger.isAttached();
+      let data: string | null = null;
       try {
-        if (!alreadyAttached) guest.debugger.attach('1.3');
-        // The page's real CSS viewport (unchanged by the on-screen phone scale).
-        const layout = (await guest.debugger.sendCommand('Page.getLayoutMetrics')) as {
-          cssVisualViewport: { clientWidth: number; clientHeight: number };
-        };
-        cssWidth = Math.round(layout.cssVisualViewport.clientWidth);
-        cssHeight = Math.round(layout.cssVisualViewport.clientHeight);
-        const shot = (await guest.debugger.sendCommand('Page.captureScreenshot', {
+        if (!alreadyAttached) contents.debugger.attach('1.3');
+        const shot = (await contents.debugger.sendCommand('Page.captureScreenshot', {
           format: 'png',
           fromSurface: true,
-          clip: { x: 0, y: 0, width: cssWidth, height: cssHeight, scale },
+          captureBeyondViewport: false,
+          clip: { x, y, width, height, scale },
         })) as { data: string };
-        png = Buffer.from(shot.data, 'base64');
-      } catch {
-        png = null;
+        data = shot.data;
       } finally {
-        if (!alreadyAttached) {
-          try {
-            guest.debugger.detach();
-          } catch {
-            // already detached
-          }
+        if (!alreadyAttached && contents.debugger.isAttached()) {
+          contents.debugger.detach();
         }
       }
-      if (!png) return null;
 
-      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-      const defaultPath = path.join(
-        app.getPath('pictures'),
-        `iphone-simulator-${stamp}-${scale}x.png`
-      );
-      const parent = mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined;
-      const options = {
-        title: 'Save simulator screenshot',
-        defaultPath,
-        filters: [{ name: 'PNG image', extensions: ['png'] }],
-      };
-      const choice = parent
-        ? await dialog.showSaveDialog(parent, options)
-        : await dialog.showSaveDialog(options);
-      if (choice.canceled || !choice.filePath) return null;
-      await fs.writeFile(choice.filePath, png);
+      if (!data) return null;
       return {
-        path: choice.filePath,
-        width: cssWidth * scale,
-        height: cssHeight * scale,
+        dataUrl: `data:image/png;base64,${data}`,
+        width: width * scale,
+        height: height * scale,
         scale,
       };
     }
   );
+
+  ipcMain.handle('phone:save-screenshot', async (event, dataUrl: unknown) => {
+    if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) {
+      throw new Error('Screenshots can only be saved by the simulator window.');
+    }
+    if (typeof dataUrl !== 'string' || dataUrl.length > 64 * 1024 * 1024) {
+      throw new Error('The screenshot data is invalid or too large.');
+    }
+    const match = dataUrl.match(/^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/);
+    if (!match) throw new Error('Only PNG screenshots can be saved.');
+
+    const png = Buffer.from(match[1], 'base64');
+    if (
+      png.length < 8 ||
+      !png.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+    ) {
+      throw new Error('The screenshot data is not a valid PNG.');
+    }
+
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const options = {
+      title: 'Save phone screenshot',
+      defaultPath: path.join(app.getPath('pictures'), `mobile-simulator-${stamp}.png`),
+      filters: [{ name: 'PNG image', extensions: ['png'] }],
+    };
+    const choice = await dialog.showSaveDialog(mainWindow, options);
+    if (choice.canceled || !choice.filePath) return null;
+    await fs.writeFile(choice.filePath, png);
+    return { path: choice.filePath };
+  });
 
   ipcMain.handle('web:search', async (_event, query: string) => {
     return fetchLiveWebSearch(typeof query === 'string' ? query : '');

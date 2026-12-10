@@ -63,7 +63,8 @@ const samsung = (
   h: number,
   radius: number,
   hasSPen: boolean,
-  frameStyle: SamsungFrameStyle = 'current'
+  frameStyle: SamsungFrameStyle = 'current',
+  punchHoleSize = frameStyle === 'boxed' ? 22 : 13
 ): DeviceSpec => ({
   id,
   device: 'samsung',
@@ -79,7 +80,7 @@ const samsung = (
   statusBarHeight: 40,
   hasSPen,
   samsungFrameStyle: frameStyle,
-  punchHoleSize: frameStyle === 'boxed' ? 22 : 13,
+  punchHoleSize,
 });
 
 export const MODEL_SPECS: Record<ModelId, DeviceSpec> = {
@@ -88,7 +89,7 @@ export const MODEL_SPECS: Record<ModelId, DeviceSpec> = {
   iphone18promax: iphone('iphone18promax', 'iPhone 18 Pro Max', '18 Pro Max', 428, 892, 56),
   s26: samsung('s26', 'Galaxy S26', 'S26', 360, 780, 40, false),
   s26plus: samsung('s26plus', 'Galaxy S26+', 'S26+', 384, 832, 38, false),
-  s26ultra: samsung('s26ultra', 'Galaxy S26 Ultra', 'S26 Ultra', 412, 915, 34, true),
+  s26ultra: samsung('s26ultra', 'Galaxy S26 Ultra', 'S26 Ultra', 412, 915, 34, true, 'current', 20),
   s24: samsung('s24', 'Galaxy S24', 'S24', 360, 780, 18, false, 'boxed'),
   s24plus: samsung('s24plus', 'Galaxy S24+', 'S24+', 384, 832, 16, false, 'boxed'),
   s24ultra: samsung('s24ultra', 'Galaxy S24 Ultra', 'S24 Ultra', 412, 915, 14, true, 'boxed'),

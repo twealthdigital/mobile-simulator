@@ -5,6 +5,7 @@ import type { VirtualKeyAction } from '../core/keyboardUtils';
 import { getPredictiveSuggestions } from '../core/keyboardUtils';
 
 interface IosKeyboardProps {
+  variant?: 'ios' | 'samsung';
   visible: boolean;
   currentText: string;
   returnLabel?: string;
@@ -42,6 +43,7 @@ const EMOJI_LIST = [
 ];
 
 export const IosKeyboard: React.FC<IosKeyboardProps> = ({
+  variant = 'ios',
   visible,
   currentText,
   returnLabel = 'Go',
@@ -97,7 +99,17 @@ export const IosKeyboard: React.FC<IosKeyboardProps> = ({
     e.preventDefault();
   };
 
-  const keyHeight = compact ? 'h-8' : 'h-10';
+  const isSamsung = variant === 'samsung';
+  const keyHeight = compact ? 'h-8' : isSamsung ? 'h-11' : 'h-10';
+  const keyClass = isSamsung
+    ? `${keyHeight} rounded-[9px] bg-[#f7f8fb] hover:bg-white active:bg-[#e6e9f0] text-[#202431] shadow-[0_1px_2px_rgba(35,40,52,0.22)]`
+    : `${keyHeight} rounded-[6px] bg-[#4b4d57] hover:bg-[#5b5d68] active:bg-[#6e717e] text-white shadow-[0_1px_0_rgba(0,0,0,0.45)]`;
+  const modifierClass = isSamsung
+    ? `${keyHeight} rounded-[9px] bg-[#bdc6d8] hover:bg-[#c9d1e0] active:bg-[#aeb9ce] text-[#202431] shadow-[0_1px_2px_rgba(35,40,52,0.2)]`
+    : `${keyHeight} rounded-[6px] bg-[#363841] hover:bg-[#444650] active:bg-[#535561] text-white shadow-[0_1px_0_rgba(0,0,0,0.45)]`;
+  const keyboardPanel = isSamsung
+    ? 'bg-[#d9dde6] border-t border-[#b9c0cc] shadow-[0_-10px_28px_rgba(15,23,42,0.22)]'
+    : 'bg-[#1c1d22] border-t border-white/12 shadow-[0_-12px_36px_rgba(0,0,0,0.45)]';
   const rows =
     layer === 'letters'
       ? LETTER_ROWS
@@ -115,20 +127,24 @@ export const IosKeyboard: React.FC<IosKeyboardProps> = ({
           exit={{ y: '100%', opacity: 0.85 }}
           transition={{ type: 'spring', stiffness: 420, damping: 36 }}
           onMouseDown={preventBlur}
-          data-testid="ios-keyboard"
-          aria-label="iOS On-Screen Keyboard"
-          className="absolute inset-x-0 bottom-0 z-40 w-full select-none bg-[#1c1d22] backdrop-blur-2xl border-t border-white/12 pt-1.5 pb-3 px-1.5 shadow-[0_-12px_36px_rgba(0,0,0,0.45)]"
+          data-testid={isSamsung ? 'samsung-keyboard' : 'ios-keyboard'}
+          aria-label={isSamsung ? 'Samsung One UI On-Screen Keyboard' : 'iOS On-Screen Keyboard'}
+          className={`absolute inset-x-0 bottom-0 z-40 w-full select-none backdrop-blur-2xl pt-1.5 pb-3 px-1.5 ${keyboardPanel}`}
         >
           {/* Predictive Text QuickType Bar */}
           <div className="flex items-center justify-between gap-1 px-1 pb-1.5">
-            <div className="grid grid-cols-3 flex-1 divide-x divide-white/10">
+            <div className={`grid grid-cols-3 flex-1 divide-x ${isSamsung ? 'divide-slate-400/45' : 'divide-white/10'}`}>
               {suggestions.map((word, idx) => (
                 <button
                   key={`${word}-${idx}`}
                   type="button"
                   onMouseDown={preventBlur}
                   onClick={() => onKeyAction({ type: 'replace-word', value: word })}
-                  className="px-2 py-1 text-xs font-medium text-zinc-200 hover:bg-white/10 rounded transition-colors truncate"
+                  className={`px-2 py-1 text-xs font-medium rounded transition-colors truncate ${
+                    isSamsung
+                      ? 'text-slate-700 hover:bg-white/60'
+                      : 'text-zinc-200 hover:bg-white/10'
+                  }`}
                 >
                   {word}
                 </button>
@@ -139,7 +155,11 @@ export const IosKeyboard: React.FC<IosKeyboardProps> = ({
               onMouseDown={preventBlur}
               onClick={onDismiss}
               aria-label="Hide keyboard"
-              className="ml-1 p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors"
+              className={`ml-1 p-1.5 rounded-lg transition-colors ${
+                isSamsung
+                  ? 'text-slate-600 hover:text-slate-950 hover:bg-white/60'
+                  : 'text-zinc-400 hover:text-white hover:bg-white/10'
+              }`}
             >
               <ChevronDown className="w-4 h-4" />
             </button>
@@ -154,7 +174,11 @@ export const IosKeyboard: React.FC<IosKeyboardProps> = ({
                     type="button"
                     onMouseDown={preventBlur}
                     onClick={() => onKeyAction({ type: 'char', value: emoji })}
-                    className="h-9 rounded-lg bg-white/8 hover:bg-white/18 active:scale-95 text-lg flex items-center justify-center transition-all"
+                    className={`h-9 rounded-lg active:scale-95 text-lg flex items-center justify-center transition-all ${
+                      isSamsung
+                        ? 'bg-white/80 hover:bg-white text-slate-900'
+                        : 'bg-white/8 hover:bg-white/18'
+                    }`}
                   >
                     {emoji}
                   </button>
@@ -165,7 +189,11 @@ export const IosKeyboard: React.FC<IosKeyboardProps> = ({
                   type="button"
                   onMouseDown={preventBlur}
                   onClick={() => setLayer('letters')}
-                  className="px-3.5 h-9 rounded-lg bg-[#3a3c45] text-xs font-medium text-white hover:bg-[#494b55]"
+                  className={`px-3.5 h-9 rounded-lg text-xs font-medium ${
+                    isSamsung
+                      ? 'bg-[#bdc6d8] text-slate-900 hover:bg-[#c9d1e0]'
+                      : 'bg-[#3a3c45] text-white hover:bg-[#494b55]'
+                  }`}
                 >
                   ABC
                 </button>
@@ -173,7 +201,11 @@ export const IosKeyboard: React.FC<IosKeyboardProps> = ({
                   type="button"
                   onMouseDown={preventBlur}
                   onClick={() => onKeyAction({ type: 'space' })}
-                  className="flex-1 h-9 rounded-lg bg-[#4a4c56] text-xs font-medium text-zinc-200 hover:bg-[#575965]"
+                  className={`flex-1 h-9 rounded-lg text-xs font-medium ${
+                    isSamsung
+                      ? 'bg-white/80 text-slate-700 hover:bg-white'
+                      : 'bg-[#4a4c56] text-zinc-200 hover:bg-[#575965]'
+                  }`}
                 >
                   space
                 </button>
@@ -182,7 +214,11 @@ export const IosKeyboard: React.FC<IosKeyboardProps> = ({
                   onMouseDown={preventBlur}
                   onClick={() => onKeyAction({ type: 'backspace' })}
                   aria-label="Backspace"
-                  className="px-3.5 h-9 rounded-lg bg-[#3a3c45] text-white hover:bg-[#494b55] flex items-center justify-center"
+                  className={`px-3.5 h-9 rounded-lg flex items-center justify-center ${
+                    isSamsung
+                      ? 'bg-[#bdc6d8] text-slate-900 hover:bg-[#c9d1e0]'
+                      : 'bg-[#3a3c45] text-white hover:bg-[#494b55]'
+                  }`}
                 >
                   <Delete className="w-4 h-4" />
                 </button>
@@ -203,10 +239,12 @@ export const IosKeyboard: React.FC<IosKeyboardProps> = ({
                       type="button"
                       onMouseDown={preventBlur}
                       onClick={() => handleCharPress(ch)}
-                      className={`relative ${keyHeight} rounded-[6px] bg-[#4b4d57] hover:bg-[#5b5d68] active:bg-[#6e717e] text-white text-[15px] font-normal shadow-[0_1px_0_rgba(0,0,0,0.45)] flex items-center justify-center transition-colors`}
+                      className={`relative ${keyClass} text-[15px] font-normal flex items-center justify-center transition-colors`}
                     >
                       {pressedKey === label && (
-                        <span className="absolute -top-9 left-1/2 -translate-x-1/2 w-9 h-10 rounded-lg bg-[#636673] text-white text-xl font-medium flex items-center justify-center shadow-lg pointer-events-none">
+                        <span className={`absolute -top-9 left-1/2 -translate-x-1/2 w-9 h-10 rounded-lg text-xl font-medium flex items-center justify-center shadow-lg pointer-events-none ${
+                          isSamsung ? 'bg-white text-slate-900' : 'bg-[#636673] text-white'
+                        }`}>
                           {label}
                         </span>
                       )}
@@ -233,10 +271,12 @@ export const IosKeyboard: React.FC<IosKeyboardProps> = ({
                       type="button"
                       onMouseDown={preventBlur}
                       onClick={() => handleCharPress(ch)}
-                      className={`relative ${keyHeight} rounded-[6px] bg-[#4b4d57] hover:bg-[#5b5d68] active:bg-[#6e717e] text-white text-[15px] font-normal shadow-[0_1px_0_rgba(0,0,0,0.45)] flex items-center justify-center transition-colors`}
+                      className={`relative ${keyClass} text-[15px] font-normal flex items-center justify-center transition-colors`}
                     >
                       {pressedKey === label && (
-                        <span className="absolute -top-9 left-1/2 -translate-x-1/2 w-9 h-10 rounded-lg bg-[#636673] text-white text-xl font-medium flex items-center justify-center shadow-lg pointer-events-none">
+                        <span className={`absolute -top-9 left-1/2 -translate-x-1/2 w-9 h-10 rounded-lg text-xl font-medium flex items-center justify-center shadow-lg pointer-events-none ${
+                          isSamsung ? 'bg-white text-slate-900' : 'bg-[#636673] text-white'
+                        }`}>
                           {label}
                         </span>
                       )}
@@ -263,6 +303,8 @@ export const IosKeyboard: React.FC<IosKeyboardProps> = ({
                     className={`w-11 ${keyHeight} rounded-[6px] flex items-center justify-center shadow-[0_1px_0_rgba(0,0,0,0.45)] transition-colors ${
                       shiftMode !== 'off'
                         ? 'bg-zinc-100 text-zinc-900'
+                        : isSamsung
+                        ? 'bg-[#bdc6d8] text-slate-900 hover:bg-[#c9d1e0]'
                         : 'bg-[#363841] text-white hover:bg-[#444650]'
                     }`}
                   >
@@ -279,7 +321,7 @@ export const IosKeyboard: React.FC<IosKeyboardProps> = ({
                     onClick={() =>
                       setLayer((prev) => (prev === 'numbers' ? 'symbols' : 'numbers'))
                     }
-                    className={`w-11 ${keyHeight} rounded-[6px] bg-[#363841] hover:bg-[#444650] text-white text-xs font-medium shadow-[0_1px_0_rgba(0,0,0,0.45)] flex items-center justify-center`}
+                    className={`w-11 ${modifierClass} text-xs font-medium flex items-center justify-center`}
                   >
                     {layer === 'numbers' ? '#+=' : '123'}
                   </button>
@@ -297,7 +339,7 @@ export const IosKeyboard: React.FC<IosKeyboardProps> = ({
                         type="button"
                         onMouseDown={preventBlur}
                         onClick={() => handleCharPress(ch)}
-                        className={`${keyHeight} rounded-[6px] bg-[#4b4d57] hover:bg-[#5b5d68] active:bg-[#6e717e] text-white text-[15px] font-normal shadow-[0_1px_0_rgba(0,0,0,0.45)] flex items-center justify-center transition-colors`}
+                        className={`${keyClass} text-[15px] font-normal flex items-center justify-center transition-colors`}
                       >
                         {label}
                       </button>
@@ -310,7 +352,7 @@ export const IosKeyboard: React.FC<IosKeyboardProps> = ({
                   onMouseDown={preventBlur}
                   onClick={() => onKeyAction({ type: 'backspace' })}
                   aria-label="Backspace"
-                  className={`w-11 ${keyHeight} rounded-[6px] bg-[#363841] hover:bg-[#444650] active:bg-[#535561] text-white shadow-[0_1px_0_rgba(0,0,0,0.45)] flex items-center justify-center transition-colors`}
+                  className={`w-11 ${modifierClass} flex items-center justify-center transition-colors`}
                 >
                   <Delete className="w-4 h-4" />
                 </button>
@@ -324,7 +366,7 @@ export const IosKeyboard: React.FC<IosKeyboardProps> = ({
                   onClick={() =>
                     setLayer((prev) => (prev === 'letters' ? 'numbers' : 'letters'))
                   }
-                  className={`w-12 ${keyHeight} rounded-[6px] bg-[#363841] hover:bg-[#444650] text-white text-xs font-medium shadow-[0_1px_0_rgba(0,0,0,0.45)] flex items-center justify-center`}
+                  className={`w-12 ${modifierClass} text-xs font-medium flex items-center justify-center`}
                 >
                   {layer === 'letters' ? '123' : 'ABC'}
                 </button>
@@ -333,7 +375,7 @@ export const IosKeyboard: React.FC<IosKeyboardProps> = ({
                   onMouseDown={preventBlur}
                   onClick={() => setLayer('emoji')}
                   aria-label="Emoji keyboard"
-                  className={`w-9 ${keyHeight} rounded-[6px] bg-[#363841] hover:bg-[#444650] text-zinc-200 shadow-[0_1px_0_rgba(0,0,0,0.45)] flex items-center justify-center`}
+                  className={`w-9 ${modifierClass} flex items-center justify-center`}
                 >
                   <Smile className="w-4 h-4" />
                 </button>
@@ -341,16 +383,16 @@ export const IosKeyboard: React.FC<IosKeyboardProps> = ({
                   type="button"
                   onMouseDown={preventBlur}
                   onClick={() => onKeyAction({ type: 'space' })}
-                  className={`flex-1 ${keyHeight} rounded-[6px] bg-[#4b4d57] hover:bg-[#5b5d68] active:bg-[#6e717e] text-zinc-200 text-xs font-medium shadow-[0_1px_0_rgba(0,0,0,0.45)] flex items-center justify-center gap-1.5`}
+                  className={`flex-1 ${keyClass} text-xs font-medium flex items-center justify-center gap-1.5`}
                 >
-                  <Globe className="w-3 h-3 text-zinc-400" />
-                  <span>space</span>
+                  <Globe className={`w-3 h-3 ${isSamsung ? 'text-slate-500' : 'text-zinc-400'}`} />
+                  <span>{isSamsung ? 'English (US)' : 'space'}</span>
                 </button>
                 <button
                   type="button"
                   onMouseDown={preventBlur}
                   onClick={() => onKeyAction({ type: 'enter' })}
-                  className={`w-20 ${keyHeight} rounded-[6px] bg-sky-500 hover:bg-sky-400 active:bg-sky-600 text-white text-xs font-semibold shadow-[0_1px_0_rgba(0,0,0,0.45)] flex items-center justify-center transition-colors`}
+                  className={`w-20 ${keyHeight} ${isSamsung ? 'rounded-[9px] bg-[#5269bd] hover:bg-[#6077cb] active:bg-[#455aa6]' : 'rounded-[6px] bg-sky-500 hover:bg-sky-400 active:bg-sky-600'} text-white text-xs font-semibold shadow-[0_1px_0_rgba(0,0,0,0.45)] flex items-center justify-center transition-colors`}
                 >
                   {returnLabel}
                 </button>

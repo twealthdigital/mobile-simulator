@@ -26,8 +26,7 @@ import {
   type BrowserHistoryState,
 } from '../core/browserUtils';
 import { applyVirtualKeyToValue, type VirtualKeyAction } from '../core/keyboardUtils';
-import { resolveCaptureScale, type PixelRatioMode } from '../core/renderScale';
-import type { Orientation } from '../core/simulatorTypes';
+import type { DeviceId, Orientation } from '../core/simulatorTypes';
 import type { ElectronWebviewElement } from '../types/electron';
 import { useTouchDragScroll } from '../hooks/useTouchDragScroll';
 import { BuiltinMobileSites } from './BuiltinMobileSites';
@@ -38,10 +37,10 @@ export interface EmbeddedBrowserHandle {
   navigate: (rawInput: string) => void;
   reset: () => void;
   focusExternalInput: (el: HTMLInputElement | HTMLTextAreaElement, label: string) => void;
-  captureScreenshot: () => Promise<{ path: string; width: number; height: number; scale: number } | null>;
 }
 
 interface EmbeddedBrowserProps {
+  device: DeviceId;
   orientation: Orientation;
   showAddressBar: boolean;
   builtinTopInset?: number;
@@ -51,7 +50,6 @@ interface EmbeddedBrowserProps {
   siriOpen: boolean;
   keyboardOpen: boolean;
   resetCounter: number;
-  pixelRatioMode: PixelRatioMode;
   onLoadingChange: (isLoading: boolean, host: string) => void;
   onSiteChange?: (url: string, host: string) => void;
   onKeyboardFocusChange: (open: boolean, label?: string) => void;
@@ -63,6 +61,7 @@ interface EmbeddedBrowserProps {
 const DEFAULT_HOME_URL = 'sim://home';
 
 export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
+  device,
   orientation,
   showAddressBar,
   builtinTopInset = 0,
@@ -72,7 +71,6 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
   siriOpen,
   keyboardOpen,
   resetCounter,
-  pixelRatioMode,
   onLoadingChange,
   onSiteChange,
   onKeyboardFocusChange,
@@ -81,6 +79,7 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
   browserRef,
 }) => {
   const isElectron = Boolean(window.electronAPI?.isElectron);
+  const isSamsung = device === 'samsung';
 
   const [history, setHistory] = useState<BrowserHistoryState>(() =>
     createBrowserHistory(DEFAULT_HOME_URL)
@@ -418,29 +417,8 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
         setActiveInputText(el.value);
         onKeyboardFocusChange(true, label);
       },
-      captureScreenshot: async () => {
-        const wv = webviewElRef.current;
-        const api = window.electronAPI;
-        if (!isElectron || !wv || !api?.captureWebview) {
-          onNotify('Screenshot unavailable', 'Open a web page in the desktop app to capture it.');
-          return null;
-        }
-        try {
-          const result = await api.captureWebview({
-            webContentsId: wv.getWebContentsId(),
-            scale: resolveCaptureScale(pixelRatioMode),
-          });
-          if (result) {
-            onNotify('Screenshot saved', `${result.width}\u00d7${result.height} PNG (${result.scale}x)`);
-          }
-          return result;
-        } catch {
-          onNotify('Screenshot failed', 'The page could not be captured.');
-          return null;
-        }
-      },
     };
-  }, [browserRef, handleReload, navigateTo, onKeyboardFocusChange, onNotify, isElectron, pixelRatioMode]);
+  }, [browserRef, handleReload, navigateTo, onKeyboardFocusChange]);
 
   useEffect(() => {
     if (resetCounter > 0) {
@@ -683,7 +661,7 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target as HTMLElement | null;
       if (!target?.closest) return;
-      if (target.closest('[data-testid="ios-keyboard"]')) return;
+      if (target.closest('[data-testid="ios-keyboard"], [data-testid="samsung-keyboard"]')) return;
       if (target.closest('input, textarea, select, [contenteditable="true"]')) return;
       if (addressFocused && target.closest('[data-testid="browser-chrome-dock"]')) return;
       handleKeyboardDismiss();
@@ -890,7 +868,7 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
             data-dock-light={dockTheme.isLight ? 'true' : 'false'}
             data-scroll-hidden={isCollapsed ? 'true' : 'false'}
             style={{
-              backgroundColor: dockTheme.color,
+              backgroundColor: isSamsung ? (dockTheme.isLight ? '#edf0f5' : '#1b1e25') : dockTheme.color,
               maxHeight: isCollapsed ? 0 : 120,
               opacity: isCollapsed ? 0 : 1,
               paddingTop: isCollapsed ? 0 : 8,
@@ -907,7 +885,7 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
             }}
             className={`relative z-30 shrink-0 overflow-hidden px-3 flex flex-col items-center gap-2 transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               isCollapsed ? 'pointer-events-none' : ''
-            } ${dockTheme.isLight ? 'border-black/10' : 'border-white/[0.06]'}`}
+            } ${isSamsung ? (dockTheme.isLight ? 'border-black/10' : 'border-white/10') : dockTheme.isLight ? 'border-black/10' : 'border-white/[0.06]'}`}
           >
             <div
               className={`w-full flex flex-col items-center gap-2 transition-transform duration-200 ${
@@ -922,7 +900,7 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
               }}
               className="w-full flex items-center gap-2"
             >
-              {showNavControls && !keyboardOpen && (
+              {showNavControls && !keyboardOpen && !isSamsung && (
                 <button
                   type="button"
                   onClick={handleBack}
@@ -939,8 +917,12 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
               )}
 
               <div
-                className={`relative flex-1 flex items-center rounded-full h-11 px-3.5 transition-all ${
-                  dockTheme.isLight ? 'liquid-glass-pill-light' : 'liquid-glass-pill'
+                className={`relative flex-1 flex items-center h-11 px-3.5 transition-all ${
+                  isSamsung
+                    ? dockTheme.isLight
+                      ? 'rounded-[18px] bg-white border border-black/10 shadow-sm'
+                      : 'rounded-[18px] bg-[#2b3039] border border-white/10 shadow-inner'
+                    : `rounded-full ${dockTheme.isLight ? 'liquid-glass-pill-light' : 'liquid-glass-pill'}`
                 }`}
               >
                 <label htmlFor="safari-address-input" className="sr-only">
@@ -979,7 +961,9 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
                     setActiveInputText(e.target.value);
                   }}
                   placeholder="Search or enter website"
-                  className={`flex-1 min-w-0 bg-transparent text-[13px] font-medium focus:outline-none text-center focus:text-left ${
+                  className={`flex-1 min-w-0 bg-transparent text-[13px] font-medium focus:outline-none ${
+                    isSamsung ? 'text-left' : 'text-center focus:text-left'
+                  } ${
                     dockTheme.isLight
                       ? 'text-zinc-950 placeholder:text-zinc-500'
                       : 'text-white placeholder:text-zinc-300/75'
@@ -1025,7 +1009,7 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
                     >
                       Go
                     </button>
-                  ) : (
+                  ) : (!isSamsung || !showNavControls || keyboardOpen) ? (
                     <button
                       type="button"
                       onClick={handleReload}
@@ -1038,11 +1022,11 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
                     >
                       <RotateCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-sky-400' : ''}`} />
                     </button>
-                  )}
+                  ) : null}
                 </div>
               </div>
 
-              {showNavControls && !keyboardOpen && (
+              {showNavControls && !keyboardOpen && !isSamsung && (
                 <button
                   type="button"
                   onClick={handleForward}
@@ -1061,7 +1045,7 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
           )}
 
           {/* Standalone compact Liquid Glass Nav Pill when Address Bar is hidden */}
-          {!showAddressBar && showNavControls && !keyboardOpen && (
+          {!showAddressBar && showNavControls && !keyboardOpen && !isSamsung && (
             <div
               className={`rounded-full px-3 h-10 flex items-center gap-3 ${
                 dockTheme.isLight ? 'liquid-glass-pill-light' : 'liquid-glass-pill'
@@ -1131,6 +1115,58 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
               </button>
             </div>
           )}
+
+          {isSamsung && showNavControls && !keyboardOpen && (
+            <div
+              data-testid="samsung-browser-navigation"
+              className={`w-full h-9 flex items-center justify-around ${
+                dockTheme.isLight ? 'text-slate-700' : 'text-slate-200'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={handleBack}
+                disabled={!canBack}
+                aria-label="Android navigate back"
+                className={`w-10 h-8 rounded-xl flex items-center justify-center disabled:opacity-30 ${
+                  dockTheme.isLight ? 'hover:bg-black/5' : 'hover:bg-white/10'
+                }`}
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateTo(DEFAULT_HOME_URL)}
+                aria-label="Android home"
+                className={`w-10 h-8 rounded-xl flex items-center justify-center ${
+                  dockTheme.isLight ? 'hover:bg-black/5' : 'hover:bg-white/10'
+                }`}
+              >
+                <Home className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handleForward}
+                disabled={!canForward}
+                aria-label="Android navigate forward"
+                className={`w-10 h-8 rounded-xl flex items-center justify-center disabled:opacity-30 ${
+                  dockTheme.isLight ? 'hover:bg-black/5' : 'hover:bg-white/10'
+                }`}
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+              <button
+                type="button"
+                onClick={handleReload}
+                aria-label="Android reload page"
+                className={`w-10 h-8 rounded-xl flex items-center justify-center ${
+                  dockTheme.isLight ? 'hover:bg-black/5' : 'hover:bg-white/10'
+                }`}
+              >
+                <RotateCw className="w-4 h-4" />
+              </button>
+            </div>
+          )}
             </div>
           </div>
         );
@@ -1138,6 +1174,7 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
 
       {/* Simulated iOS Keyboard */}
       <IosKeyboard
+        variant={isSamsung ? 'samsung' : 'ios'}
         visible={keyboardOpen}
         currentText={activeInputText}
         returnLabel={addressFocused ? 'Go' : 'Return'}

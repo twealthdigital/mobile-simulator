@@ -310,7 +310,7 @@ export const HardwareControlPanel: React.FC<HardwareControlPanelProps> = ({
             onClick={onCaptureScreenshot}
             className="w-full mt-2 py-1.5 rounded-lg text-[11px] font-medium border bg-white/[0.04] hover:bg-white/[0.08] border-white/10 text-zinc-300 transition-colors"
           >
-            Save screenshot (lossless PNG)
+            Capture screenshot (lossless PNG)
           </button>
         </div>
 

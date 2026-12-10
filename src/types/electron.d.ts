@@ -11,10 +11,11 @@ export interface ElectronBridgeAPI {
   setWindowSize: (width: number, height: number) => Promise<void>;
   setIgnoreMouseEvents: (ignore: boolean) => void;
   webSearch: (query: string) => Promise<WebSearchResponse>;
-  captureWebview: (request: {
-    webContentsId: number;
+  capturePhoneScreen: (request: {
+    rect: { x: number; y: number; width: number; height: number };
     scale: number;
-  }) => Promise<{ path: string; width: number; height: number; scale: number } | null>;
+  }) => Promise<{ dataUrl: string; width: number; height: number; scale: number } | null>;
+  savePhoneScreenshot: (dataUrl: string) => Promise<{ path: string } | null>;
 }
 
 export interface ElectronWebviewElement extends HTMLElement {

@@ -16,6 +16,7 @@ interface PunchHoleIslandProps {
   notification: SimulatorNotification | null;
   callState: IncomingCallState;
   onToggleSiteInfo: () => void;
+  onReloadSite: () => void;
   onDismissNotification: () => void;
   onAcceptCall: () => void;
   onEndCall: () => void;
@@ -34,6 +35,7 @@ export const PunchHoleIsland: React.FC<PunchHoleIslandProps> = ({
   notification,
   callState,
   onToggleSiteInfo,
+  onReloadSite,
   onDismissNotification,
   onAcceptCall,
   onEndCall,
@@ -62,7 +64,7 @@ export const PunchHoleIsland: React.FC<PunchHoleIslandProps> = ({
         ? 'w-[168px] h-[38px]'
         : 'w-[116px] h-[34px]'
       : mode === 'siteInfo'
-      ? 'w-[150px] h-[30px]'
+      ? 'w-[176px] h-[34px]'
       : '';
 
   const tappable = mode === 'idle' || mode === 'siteInfo' || mode === 'loading';
@@ -124,10 +126,22 @@ export const PunchHoleIsland: React.FC<PunchHoleIslandProps> = ({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 flex items-center justify-center gap-1.5 px-3 text-[11px] font-medium"
+              className="absolute inset-0 flex items-center gap-1.5 pl-3 pr-1.5 text-[11px] font-medium"
             >
               <Lock className="w-3 h-3 text-emerald-400 shrink-0" />
               <span className="truncate">{currentSiteHost || 'Home'}</span>
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onReloadSite();
+                  onToggleSiteInfo();
+                }}
+                aria-label="Reload from Punch Hole"
+                className="w-7 h-7 rounded-full bg-white/12 hover:bg-white/20 text-white flex items-center justify-center shrink-0 transition-colors"
+              >
+                <RotateCw className="w-3.5 h-3.5" />
+              </button>
             </motion.div>
           ) : mode === 'notification' ? (
             <motion.div

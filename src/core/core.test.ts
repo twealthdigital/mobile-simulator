@@ -164,6 +164,7 @@ test('Samsung model picker keeps the current design as S26 and adds the boxed S2
   ]);
   assert.equal(MODEL_SPECS.s26ultra.samsungFrameStyle, 'current');
   assert.equal(MODEL_SPECS.s24ultra.samsungFrameStyle, 'boxed');
+  assert.ok((MODEL_SPECS.s26ultra.punchHoleSize ?? 0) > (MODEL_SPECS.s26.punchHoleSize ?? 0));
   assert.ok((MODEL_SPECS.s24ultra.punchHoleSize ?? 0) > (MODEL_SPECS.s26ultra.punchHoleSize ?? 0));
   assert.ok(MODEL_SPECS.s24ultra.frameRadius[0] < MODEL_SPECS.s26ultra.frameRadius[0]);
   assert.ok(

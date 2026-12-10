@@ -9,6 +9,7 @@ import type { SiriIntent } from './core/siriUtils';
 import { computeFloatingWindowSize } from './core/windowSizing';
 import { MODEL_SPECS } from './core/deviceSpecs';
 import { PHONE_SCALE_STEPS } from './core/windowSizing';
+import { resolveCaptureScale } from './core/renderScale';
 import { useDisplayPixelRatio } from './hooks/useDisplayPixelRatio';
 import { DesktopShell } from './components/DesktopShell';
 import {
@@ -17,6 +18,7 @@ import {
 } from './components/EmbeddedBrowser';
 import { FloatingControlDock } from './components/FloatingControlDock';
 import { IPhoneFrame } from './components/IPhoneFrame';
+import { ScreenshotReview, type PhoneScreenshot } from './components/ScreenshotReview';
 
 const SAMPLE_NOTIFICATIONS: Array<Omit<SimulatorNotification, 'id' | 'timestamp'>> = [
   {
@@ -42,6 +44,8 @@ const SAMPLE_NOTIFICATIONS: Array<Omit<SimulatorNotification, 'id' | 'timestamp'
 export default function App() {
   const [state, dispatch] = useReducer(simulatorReducer, INITIAL_SIMULATOR_STATE);
   const isElectron = Boolean(window.electronAPI?.isElectron);
+  const [capturedScreenshot, setCapturedScreenshot] = useState<PhoneScreenshot | null>(null);
+  const [isCapturingScreenshot, setIsCapturingScreenshot] = useState(false);
 
   const [workArea, setWorkArea] = useState<{ width: number; height: number }>(() => ({
     width: typeof window !== 'undefined' ? window.innerWidth : 1440,
@@ -210,6 +214,71 @@ export default function App() {
     });
   }, []);
 
+  const handleCaptureScreenshot = useCallback(async () => {
+    if (isCapturingScreenshot) return;
+    if (capturedScreenshot) {
+      pushNotification('Screenshot review open', 'Save or remove the current screenshot first.');
+      return;
+    }
+    const api = window.electronAPI;
+    if (!api?.capturePhoneScreen) {
+      pushNotification('Screenshot unavailable', 'Capture is available in the desktop app.');
+      return;
+    }
+
+    const screenElement = document.querySelector<HTMLElement>('[data-testid="phone-screen"]');
+    if (!screenElement) {
+      pushNotification('Screenshot failed', 'Could not find the phone display to capture.');
+      return;
+    }
+
+    const rect = screenElement.getBoundingClientRect();
+    setIsCapturingScreenshot(true);
+    try {
+      const screenshot = await api.capturePhoneScreen({
+        rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+        scale: resolveCaptureScale(state.pixelRatioMode),
+      });
+      if (!screenshot) {
+        pushNotification('Screenshot failed', 'The phone display returned no image.');
+        return;
+      }
+      setCapturedScreenshot(screenshot);
+    } catch (error) {
+      pushNotification(
+        'Screenshot failed',
+        error instanceof Error ? error.message : 'The phone display could not be captured.'
+      );
+    } finally {
+      setIsCapturingScreenshot(false);
+    }
+  }, [capturedScreenshot, isCapturingScreenshot, pushNotification, state.pixelRatioMode]);
+
+  const handleSaveScreenshot = useCallback(
+    async (dataUrl: string) => {
+      const api = window.electronAPI;
+      if (!api?.savePhoneScreenshot) {
+        pushNotification('Screenshot unavailable', 'Saving is available in the desktop app.');
+        return false;
+      }
+      try {
+        const saved = await api.savePhoneScreenshot(dataUrl);
+        if (!saved) return false;
+        const filename = saved.path.split(/[\\/]/).pop() || 'Screenshot.png';
+        pushNotification('Screenshot saved', filename);
+        setCapturedScreenshot(null);
+        return true;
+      } catch (error) {
+        pushNotification(
+          'Screenshot failed',
+          error instanceof Error ? error.message : 'The screenshot could not be saved.'
+        );
+        return false;
+      }
+    },
+    [pushNotification]
+  );
+
   const handleTriggerSampleNotification = useCallback(() => {
     const sample = SAMPLE_NOTIFICATIONS[notifIndexRef.current % SAMPLE_NOTIFICATIONS.length];
     notifIndexRef.current += 1;
@@ -341,8 +410,19 @@ export default function App() {
           onCloseSiri={() => dispatch({ type: 'SET_SIRI_OPEN', open: false })}
           onExecuteSiriIntent={handleExecuteSiriIntent}
           onFocusSiriInput={(el) => browserRef.current?.focusExternalInput(el, 'Ask Siri')}
+          screenOverlay={
+            capturedScreenshot ? (
+              <ScreenshotReview
+                screenshot={capturedScreenshot}
+                onSave={handleSaveScreenshot}
+                onUpdate={setCapturedScreenshot}
+                onRemove={() => setCapturedScreenshot(null)}
+              />
+            ) : null
+          }
         >
           <EmbeddedBrowser
+            device={state.device}
             orientation={state.orientation}
             showAddressBar={state.showAddressBar}
             onEdgeTonesChange={handleEdgeTones}
@@ -352,7 +432,6 @@ export default function App() {
             siriOpen={state.siriOpen}
             keyboardOpen={state.keyboardOpen}
             resetCounter={state.resetCounter}
-            pixelRatioMode={state.pixelRatioMode}
             onLoadingChange={handleLoadingChange}
             onSiteChange={handleSiteChange}
             onKeyboardFocusChange={handleKeyboardFocusChange}
@@ -370,7 +449,7 @@ export default function App() {
           onSetPhoneScale={(scale) => dispatch({ type: 'SET_PHONE_SCALE', scale })}
           onSetPixelRatio={(mode) => dispatch({ type: 'SET_PIXEL_RATIO', mode })}
           onCaptureScreenshot={() => {
-            void browserRef.current?.captureScreenshot();
+            void handleCaptureScreenshot();
           }}
           onMinimizeWindow={() => {
             window.electronAPI?.minimizeWindow().catch(() => {});

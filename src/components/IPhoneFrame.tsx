@@ -79,6 +79,7 @@ interface IPhoneFrameProps {
   onCloseSiri: () => void;
   onExecuteSiriIntent: (intent: SiriIntent) => void;
   onFocusSiriInput: (el: HTMLInputElement) => void;
+  screenOverlay?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -120,6 +121,7 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
   onCloseSiri,
   onExecuteSiriIntent,
   onFocusSiriInput,
+  screenOverlay,
   children,
 }) => {
   const [clockText, setClockText] = useState('9:41');
@@ -450,6 +452,7 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
           >
             {/* Active Display Glass */}
             <div
+              data-testid="phone-screen"
               className="app-no-drag relative w-full h-full overflow-hidden bg-[#08090c] flex flex-col"
               style={{ borderRadius: spec.screenRadius[ri], transition: morph }}
             >
@@ -551,6 +554,7 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
                   notification={notification}
                   callState={callState}
                   onToggleSiteInfo={onToggleSiteInfo}
+                  onReloadSite={onReloadSite}
                   onDismissNotification={onDismissNotification}
                   onAcceptCall={onAcceptCall}
                   onEndCall={onEndCall}
@@ -560,6 +564,7 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
 
               {/* Hardware Volume HUD */}
               <VolumeHud
+                device={device}
                 visible={volumeHudVisible}
                 volume={volume}
                 isMuted={isMuted}
@@ -645,6 +650,7 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
                 aria-hidden="true"
                 className="oled-glass-reflection pointer-events-none absolute inset-0 z-50"
               />
+              {screenOverlay}
             </div>
           </div>
         </div>
