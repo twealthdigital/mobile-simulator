@@ -1,4 +1,5 @@
-import type { Orientation } from './simulatorTypes';
+import type { DeviceId, Orientation } from './simulatorTypes';
+import { getDeviceBase } from './deviceSpecs';
 import { snapScaleToDevicePixels } from './renderScale';
 
 export const PHONE_BASE_PORTRAIT = { width: 428, height: 892 } as const;
@@ -22,6 +23,7 @@ export function getNextPhoneScale(current: number): number {
 
 export interface FloatingLayoutInput {
   orientation: Orientation;
+  device?: DeviceId;
   phoneScale: number;
   settingsOpen: boolean;
   maxWidth: number;
@@ -43,8 +45,7 @@ export interface FloatingLayoutResult {
  * iPhone 18 Pro Max portrait or landscape proportions within screen bounds.
  */
 export function computeFloatingWindowSize(input: FloatingLayoutInput): FloatingLayoutResult {
-  const base =
-    input.orientation === 'portrait' ? PHONE_BASE_PORTRAIT : PHONE_BASE_LANDSCAPE;
+  const base = getDeviceBase(input.device ?? 'iphone', input.orientation);
 
   const dockRailWidth = 64;
   const settingsPanelWidth = input.settingsOpen ? 332 : 0;

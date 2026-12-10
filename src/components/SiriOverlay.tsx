@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ArrowUp, Mic } from 'lucide-react';
+import { ArrowUp, Mic, Sparkles } from 'lucide-react';
 import { parseSiriCommand, type SiriIntent } from '../core/siriUtils';
 
 interface SiriOverlayProps {
   open: boolean;
+  variant?: 'siri' | 'bixby';
   keyboardOpen: boolean;
   onClose: () => void;
   onExecuteIntent: (intent: SiriIntent) => void;
@@ -21,6 +22,7 @@ const SIRI_SUGGESTIONS = [
 
 export const SiriOverlay: React.FC<SiriOverlayProps> = ({
   open,
+  variant = 'siri',
   keyboardOpen,
   onClose,
   onExecuteIntent,
@@ -29,6 +31,7 @@ export const SiriOverlay: React.FC<SiriOverlayProps> = ({
   const [prompt, setPrompt] = useState('');
   const [reply, setReply] = useState('Listening...');
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const isBixby = variant === 'bixby';
 
   useEffect(() => {
     if (open) {
@@ -52,6 +55,8 @@ export const SiriOverlay: React.FC<SiriOverlayProps> = ({
     <AnimatePresence>
       {open && (
         <>
+          {!isBixby && (
+            <>
           {/* Subtle glass refraction rim around screen edge */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -106,6 +111,47 @@ export const SiriOverlay: React.FC<SiriOverlayProps> = ({
             </span>
           </motion.div>
 
+            </>
+          )}
+
+          {isBixby && (
+            <>
+              {/* Tap-away scrim */}
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={onClose}
+                aria-hidden="true"
+                className="absolute inset-0 z-40 bg-black/30"
+              />
+              {/* Bixby bottom aurora glow */}
+              <motion.div
+                initial={{ opacity: 0, y: 60 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 60 }}
+                transition={{ type: 'spring', stiffness: 260, damping: 28 }}
+                aria-hidden="true"
+                className="bixby-glow pointer-events-none absolute inset-x-0 bottom-0 h-[220px] z-[50]"
+              />
+              {/* Reply bubble */}
+              <motion.div
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 10 }}
+                data-testid="bixby-reply"
+                className={`absolute inset-x-6 z-[55] flex justify-center ${
+                  keyboardOpen ? 'bottom-[330px]' : 'bottom-[132px]'
+                }`}
+              >
+                <span className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-zinc-900/90 border border-white/10 text-[12px] font-medium text-white max-w-full truncate">
+                  <Sparkles className="w-3.5 h-3.5 text-violet-300 shrink-0" />
+                  <span className="truncate">{reply}</span>
+                </span>
+              </motion.div>
+            </>
+          )}
+
           {/* Compact Liquid Glass Type-to-Siri Dock */}
           <motion.div
             initial={{ opacity: 0, y: 18, scale: 0.96 }}
@@ -138,7 +184,7 @@ export const SiriOverlay: React.FC<SiriOverlayProps> = ({
               className="relative flex items-center"
             >
               <label htmlFor="siri-prompt-input" className="sr-only">
-                Type to Siri
+                {isBixby ? 'Ask Bixby' : 'Type to Siri'}
               </label>
               <Mic className="w-3.5 h-3.5 text-zinc-300 absolute left-3.5 pointer-events-none" />
               <input
@@ -148,12 +194,12 @@ export const SiriOverlay: React.FC<SiriOverlayProps> = ({
                 value={prompt}
                 onFocus={(e) => onFocusInput?.(e.currentTarget)}
                 onChange={(e) => setPrompt(e.target.value)}
-                placeholder="Type to Siri..."
+                placeholder={isBixby ? 'Ask Bixby...' : 'Type to Siri...'}
                 className="w-full h-9 rounded-full bg-black/35 border border-white/15 pl-9 pr-10 text-xs text-white placeholder:text-zinc-300/70 focus:outline-none focus:border-white/40"
               />
               <button
                 type="submit"
-                aria-label="Send Siri Command"
+                aria-label={isBixby ? 'Send Bixby Command' : 'Send Siri Command'}
                 className="absolute right-1 w-7 h-7 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition-colors"
               >
                 <ArrowUp className="w-3.5 h-3.5" />

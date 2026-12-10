@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import type {
+  DeviceId,
   FaceIdStatus,
   IncomingCallState,
   IslandMode,
@@ -11,10 +12,39 @@ import type { SiriIntent } from '../core/siriUtils';
 import { DynamicIsland } from './DynamicIsland';
 import { SiriOverlay } from './SiriOverlay';
 import { VolumeHud } from './VolumeHud';
-import { SignalIcon, WifiIcon, BatteryIcon } from './StatusIcons';
+import { SignalIcon, WifiIcon, BatteryIcon, SamsungBattery, SamsungWifi, SamsungSignal } from './StatusIcons';
+import { PunchHoleIsland } from './PunchHoleIsland';
+import { DEVICE_SPECS } from '../core/deviceSpecs';
+
+const SWITCH_MS = 520;
+
+/** Cross-fades a device-specific layer in/out without unmounting its siblings. */
+const DeviceLayer: React.FC<{
+  active: boolean;
+  interactive?: boolean;
+  zIndex?: number;
+  children: React.ReactNode;
+}> = ({ active, interactive, zIndex, children }) => (
+  <div
+    aria-hidden={!active}
+    className={`absolute inset-0 pointer-events-none ${interactive ? '[&>*]:pointer-events-auto' : ''}`}
+    style={{
+      zIndex,
+      opacity: active ? 1 : 0,
+      visibility: active ? 'visible' : 'hidden',
+      transition: active
+        ? `opacity ${SWITCH_MS}ms ease, visibility 0s`
+        : `opacity ${SWITCH_MS}ms ease, visibility 0s linear ${SWITCH_MS}ms`,
+    }}
+  >
+    {children}
+  </div>
+);
 
 interface IPhoneFrameProps {
   orientation: Orientation;
+  device: DeviceId;
+  onQuickNavigate: (url: string) => void;
   effectiveScale: number;
   showTopSafeArea: boolean;
   showTopBlur: boolean;
@@ -51,6 +81,8 @@ interface IPhoneFrameProps {
 
 export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
   orientation,
+  device,
+  onQuickNavigate,
   effectiveScale,
   showTopSafeArea,
   showTopBlur,
@@ -99,23 +131,37 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
   }, []);
 
   const isPortrait = orientation === 'portrait';
-  const baseW = isPortrait ? 428 : 886;
-  const baseH = isPortrait ? 892 : 428;
+  const isSamsung = device === 'samsung';
+  const spec = DEVICE_SPECS[device];
+  const dims = isPortrait ? spec.portrait : spec.landscape;
+  const baseW = dims.width;
+  const baseH = dims.height;
+  const ri = isPortrait ? 0 : 1;
+  const [edgePanelOpen, setEdgePanelOpen] = useState(false);
+  const morph = `border-radius ${SWITCH_MS}ms ease, padding ${SWITCH_MS}ms ease`;
+  const iphoneOnly: React.CSSProperties = {
+    opacity: isSamsung ? 0 : 1,
+    transition: `opacity ${SWITCH_MS}ms ease`,
+  };
 
   return (
-    <div
+    <motion.div
       data-floating-surface="true"
+      data-device={device}
       className="relative flex items-center justify-center shrink-0"
-      style={{
+      initial={false}
+      animate={{
         width: Math.round(baseW * effectiveScale) + 12,
         height: Math.round(baseH * effectiveScale) + 12,
       }}
+      transition={{ type: 'spring', stiffness: 220, damping: 30 }}
     >
-      <div
+      <motion.div
         className="relative shrink-0"
+        initial={false}
+        animate={{ width: baseW, height: baseH }}
+        transition={{ type: 'spring', stiffness: 220, damping: 30 }}
         style={{
-          width: baseW,
-          height: baseH,
           // CSS zoom (not transform: scale) so Chromium lays out and rasterises the
           // chassis AND the embedded <webview> at the real on-screen size. A transform
           // makes the webview render at 1x and then bitmap-resamples it, which is the
@@ -130,13 +176,14 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
           width: baseW,
           height: baseH,
         }}
-        transition={{ type: 'spring', stiffness: 260, damping: 28 }}
+        transition={{ type: 'spring', stiffness: 220, damping: 30 }}
         data-testid="iphone-chassis"
         data-orientation={orientation}
         data-scale={effectiveScale}
         className="relative select-none app-no-drag"
       >
-        {/* Physical Side Buttons (Portrait positions vs Landscape top/bottom positions) */}
+        {/* iPhone side buttons (Action Button, volume, side button) */}
+        <DeviceLayer active={!isSamsung} interactive>
         {isPortrait ? (
           <>
             {/* Action Button (Left top) */}
@@ -271,41 +318,136 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
           </>
         )}
 
+        </DeviceLayer>
+
+        {/* Galaxy S24 Ultra side keys: volume rocker + power on the right edge, S Pen slot at the bottom */}
+        <DeviceLayer active={isSamsung} interactive>
+          {isPortrait ? (
+            <>
+              <button
+                type="button"
+                onPointerDown={() => onVolumeHoldStart('up')}
+                onPointerUp={onVolumeHoldEnd}
+                onPointerLeave={onVolumeHoldEnd}
+                onPointerCancel={onVolumeHoldEnd}
+                title="Volume Up (Hold for smooth ramp)"
+                aria-label="Hardware Volume Up"
+                className={`samsung-button absolute -right-[3.5px] top-[168px] w-[4px] h-[44px] rounded-r-sm hover:brightness-125 transition-all z-10 cursor-pointer ${
+                  volumePressDirection === 'up' ? '-translate-x-[1.5px] brightness-110' : ''
+                }`}
+              />
+              <button
+                type="button"
+                onPointerDown={() => onVolumeHoldStart('down')}
+                onPointerUp={onVolumeHoldEnd}
+                onPointerLeave={onVolumeHoldEnd}
+                onPointerCancel={onVolumeHoldEnd}
+                title="Volume Down (Hold for smooth ramp)"
+                aria-label="Hardware Volume Down"
+                className={`samsung-button absolute -right-[3.5px] top-[216px] w-[4px] h-[44px] rounded-r-sm hover:brightness-125 transition-all z-10 cursor-pointer ${
+                  volumePressDirection === 'down' ? '-translate-x-[1.5px] brightness-110' : ''
+                }`}
+              />
+              <button
+                type="button"
+                onClick={onTriggerFaceId}
+                title="Power Key · Trigger biometric unlock"
+                aria-label="Hardware Power Key Biometrics"
+                className="samsung-button absolute -right-[3.5px] top-[292px] w-[4px] h-[64px] rounded-r-sm hover:brightness-125 active:-translate-x-[1px] transition-all z-10 cursor-pointer"
+              />
+              {/* S Pen slot */}
+              <div
+                aria-hidden="true"
+                className="absolute left-[92px] -bottom-[1.5px] w-[10px] h-[3px] rounded-b-sm bg-zinc-900 border border-white/15 z-10"
+              />
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onPointerDown={() => onVolumeHoldStart('up')}
+                onPointerUp={onVolumeHoldEnd}
+                onPointerLeave={onVolumeHoldEnd}
+                onPointerCancel={onVolumeHoldEnd}
+                title="Volume Up"
+                aria-label="Hardware Volume Up"
+                className="samsung-button absolute top-[-3.5px] left-[168px] h-[4px] w-[44px] rounded-t-sm hover:brightness-125 z-10 cursor-pointer"
+              />
+              <button
+                type="button"
+                onPointerDown={() => onVolumeHoldStart('down')}
+                onPointerUp={onVolumeHoldEnd}
+                onPointerLeave={onVolumeHoldEnd}
+                onPointerCancel={onVolumeHoldEnd}
+                title="Volume Down"
+                aria-label="Hardware Volume Down"
+                className="samsung-button absolute top-[-3.5px] left-[216px] h-[4px] w-[44px] rounded-t-sm hover:brightness-125 z-10 cursor-pointer"
+              />
+              <button
+                type="button"
+                onClick={onTriggerFaceId}
+                title="Power Key · Trigger biometric unlock"
+                aria-label="Hardware Power Key Biometrics"
+                className="samsung-button absolute top-[-3.5px] left-[292px] h-[4px] w-[64px] rounded-t-sm hover:brightness-125 z-10 cursor-pointer"
+              />
+            </>
+          )}
+        </DeviceLayer>
+
         {/* Outer Brushed Titanium Chassis (edge acts as drag grip on Windows) */}
         <div
-          className={`titanium-frame app-drag-region w-full h-full p-[4.5px] transition-all duration-300 ${
-            isPortrait ? 'rounded-[56px]' : 'rounded-[52px]'
-          }`}
+          className="titanium-frame app-drag-region relative w-full h-full"
+          style={{
+            padding: spec.framePad,
+            borderRadius: spec.frameRadius[ri],
+            transition: morph,
+          }}
         >
+          {/* Samsung flat titanium finish fades over the iPhone frame */}
+          <div
+            aria-hidden="true"
+            className="samsung-frame pointer-events-none absolute inset-0"
+            style={{
+              borderRadius: spec.frameRadius[ri],
+              opacity: isSamsung ? 1 : 0,
+              transition: `${morph}, opacity ${SWITCH_MS}ms ease`,
+            }}
+          />
           {/* Antenna bands */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute top-[62px] left-0 w-[4.5px] h-[2px] bg-zinc-900/70"
+            style={iphoneOnly}
           />
           <div
             aria-hidden="true"
             className="pointer-events-none absolute top-[62px] right-0 w-[4.5px] h-[2px] bg-zinc-900/70"
+            style={iphoneOnly}
           />
           <div
             aria-hidden="true"
             className="pointer-events-none absolute bottom-[62px] left-0 w-[4.5px] h-[2px] bg-zinc-900/70"
+            style={iphoneOnly}
           />
           <div
             aria-hidden="true"
             className="pointer-events-none absolute bottom-[62px] right-0 w-[4.5px] h-[2px] bg-zinc-900/70"
+            style={iphoneOnly}
           />
 
           {/* Inner OLED Bezel */}
           <div
-            className={`titanium-inner-bezel w-full h-full p-[4.5px] ${
-              isPortrait ? 'rounded-[51.5px]' : 'rounded-[47.5px]'
-            }`}
+            className="titanium-inner-bezel relative w-full h-full"
+            style={{
+              padding: spec.bezelPad,
+              borderRadius: spec.bezelRadius[ri],
+              transition: morph,
+            }}
           >
             {/* Active Display Glass */}
             <div
-              className={`app-no-drag relative w-full h-full overflow-hidden bg-[#08090c] flex flex-col ${
-                isPortrait ? 'rounded-[47px]' : 'rounded-[43px]'
-              }`}
+              className="app-no-drag relative w-full h-full overflow-hidden bg-[#08090c] flex flex-col"
+              style={{ borderRadius: spec.screenRadius[ri], transition: morph }}
             >
               {/* Deep faded blur veil when Top Safe Area is hidden (edge-to-edge full-bleed mode) */}
               {!showTopSafeArea && showTopBlur && (
@@ -314,7 +456,7 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
                   data-testid="top-safe-area-blur"
                   className="pointer-events-none absolute top-0 inset-x-0 z-30"
                   style={{
-                    height: isPortrait ? 70 : 58,
+                    height: isSamsung ? 60 : isPortrait ? 70 : 58,
                     backdropFilter: 'blur(20px) saturate(165%)',
                     WebkitBackdropFilter: 'blur(20px) saturate(165%)',
                     background:
@@ -327,28 +469,45 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
                 />
               )}
 
-              {/* iOS Status Bar (Solid Safe Area vs Floating Overlay in Edge Blur Mode) */}
+              {/* Status Bar (iOS vs One UI) - solid safe area vs floating overlay */}
               <div
                 data-testid="ios-status-bar"
                 className={`${
                   showTopSafeArea
-                    ? 'relative z-40 shrink-0 h-[46px] bg-black'
-                    : 'absolute top-0 inset-x-0 z-40 h-[48px]'
-                } px-7 pt-2 flex items-center justify-between text-[12px] font-semibold tracking-tight text-white pointer-events-none transition-all duration-200`}
+                    ? 'relative z-40 shrink-0 bg-black'
+                    : 'absolute top-0 inset-x-0 z-40'
+                } text-white pointer-events-none`}
+                style={{ height: spec.statusBarHeight - (showTopSafeArea ? 2 : 0), transition: `height ${SWITCH_MS}ms ease` }}
               >
-                <span className="w-[74px] text-left text-[15px] font-semibold tracking-tight">{clockText}</span>
-
-                {/* Dynamic Island sits centered in this band */}
-                <div className="w-[120px]" aria-hidden="true" />
-
-                <div className="flex items-center gap-[5px] w-[74px] justify-end">
-                  <SignalIcon />
-                  <WifiIcon />
-                  <BatteryIcon level={100} />
+                {/* iOS layer */}
+                <div
+                  className="absolute inset-0 px-7 pt-2 flex items-center justify-between"
+                  style={iphoneOnly}
+                >
+                  <span className="w-[74px] text-left text-[15px] font-semibold tracking-tight">{clockText}</span>
+                  <div className="w-[120px]" aria-hidden="true" />
+                  <div className="flex items-center gap-[5px] w-[74px] justify-end">
+                    <SignalIcon />
+                    <WifiIcon />
+                    <BatteryIcon level={100} />
+                  </div>
+                </div>
+                {/* One UI layer */}
+                <div
+                  className="absolute inset-0 px-6 pt-1 flex items-center justify-between"
+                  style={{ opacity: isSamsung ? 1 : 0, transition: `opacity ${SWITCH_MS}ms ease` }}
+                >
+                  <span className="text-[14px] font-semibold tracking-tight">{clockText}</span>
+                  <div className="w-[60px]" aria-hidden="true" />
+                  <div className="flex items-center gap-[6px] justify-end">
+                    <SamsungWifi />
+                    <SamsungSignal />
+                    <SamsungBattery level={100} />
+                  </div>
                 </div>
               </div>
 
-              {/* Reactive Dynamic Island */}
+              <DeviceLayer active={!isSamsung} zIndex={50}>
               <DynamicIsland
                 mode={islandMode}
                 orientation={orientation}
@@ -369,6 +528,24 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
                 onRetryFaceId={onTriggerFaceId}
                 onCloseFaceId={onCloseFaceId}
               />
+
+              </DeviceLayer>
+
+              {/* Samsung punch-hole camera island */}
+              <DeviceLayer active={isSamsung} zIndex={50}>
+                <PunchHoleIsland
+                  mode={islandMode}
+                  currentSiteHost={currentSiteHost}
+                  faceIdStatus={faceIdStatus}
+                  notification={notification}
+                  callState={callState}
+                  onToggleSiteInfo={onToggleSiteInfo}
+                  onDismissNotification={onDismissNotification}
+                  onAcceptCall={onAcceptCall}
+                  onEndCall={onEndCall}
+                  onRetryFaceId={onTriggerFaceId}
+                />
+              </DeviceLayer>
 
               {/* Hardware Volume HUD */}
               <VolumeHud
@@ -394,6 +571,7 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
               {/* Liquid Water-Drop Siri Emerging Directly From Dynamic Island */}
               <SiriOverlay
                 open={siriOpen}
+                variant={isSamsung ? 'bixby' : 'siri'}
                 keyboardOpen={keyboardOpen}
                 onClose={onCloseSiri}
                 onExecuteIntent={onExecuteSiriIntent}
@@ -403,9 +581,48 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
               {/* Bottom Home Indicator Bar */}
               {showTopSafeArea && (
                 <div className="pointer-events-none absolute inset-x-0 bottom-1.5 z-50 flex justify-center">
-                  <div className="w-[124px] h-[4.5px] rounded-full bg-zinc-400/55" />
+                  <div
+                    className="h-[4.5px] rounded-full bg-zinc-400/55"
+                    style={{ width: isSamsung ? 96 : 124, height: isSamsung ? 3.5 : 4.5, transition: `width ${SWITCH_MS}ms ease, height ${SWITCH_MS}ms ease` }}
+                  />
                 </div>
               )}
+
+              {/* One UI Edge Panel handle + quick shortcuts (Samsung only) */}
+              <DeviceLayer active={isSamsung && !siriOpen} zIndex={45} interactive>
+                <button
+                  type="button"
+                  aria-label="Edge panel"
+                  onClick={() => setEdgePanelOpen((v) => !v)}
+                  className="absolute right-0 top-[34%] w-[5px] h-[64px] rounded-l-full bg-white/35 hover:bg-white/60 transition-colors cursor-pointer"
+                />
+                <motion.div
+                  initial={false}
+                  animate={{ x: edgePanelOpen && isSamsung ? 0 : 120, opacity: edgePanelOpen && isSamsung ? 1 : 0 }}
+                  transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                  className="absolute right-0 top-[26%] w-[104px] rounded-l-2xl bg-zinc-900/95 border border-white/10 p-2 space-y-1.5"
+                  style={{ pointerEvents: edgePanelOpen ? 'auto' : 'none' }}
+                >
+                  {[
+                    { label: 'Home', url: 'sim://home' },
+                    { label: 'Lab', url: 'sim://lab' },
+                    { label: 'Studio', url: 'sim://shop' },
+                    { label: ':5173', url: 'http://localhost:5173' },
+                  ].map((item) => (
+                    <button
+                      key={item.url}
+                      type="button"
+                      onClick={() => {
+                        onQuickNavigate(item.url);
+                        setEdgePanelOpen(false);
+                      }}
+                      className="w-full text-left px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-[11px] font-medium text-white"
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </motion.div>
+              </DeviceLayer>
 
               {/* Subtle OLED Surface Glass Reflection */}
               <div
@@ -416,7 +633,7 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
           </div>
         </div>
       </motion.div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };

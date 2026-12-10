@@ -47,3 +47,29 @@ export const BatteryIcon: React.FC<{ level?: number }> = ({ level = 100 }) => {
     </svg>
   );
 };
+
+/** One UI style battery: slim horizontal pill with the percentage beside it. */
+export const SamsungBattery: React.FC<{ level?: number }> = ({ level = 100 }) => (
+  <span className="flex items-center gap-[3px]">
+    <svg width="22" height="11" viewBox="0 0 22 11" fill="none" aria-hidden="true">
+      <rect x="0.5" y="0.5" width="19" height="10" rx="3" stroke="#fff" strokeOpacity="0.55" />
+      <rect x="2" y="2" width={(level / 100) * 16} height="7" rx="1.8" fill="#fff" />
+      <rect x="20.2" y="3.6" width="1.4" height="3.8" rx="0.7" fill="#fff" fillOpacity="0.55" />
+    </svg>
+    <span className="text-[11px] font-medium leading-none">{level}%</span>
+  </span>
+);
+
+/** One UI Wi-Fi fan. */
+export const SamsungWifi: React.FC = () => (
+  <svg width="15" height="12" viewBox="0 0 15 12" fill="none" aria-hidden="true">
+    <path d="M7.5 11.2 0.6 4.2a9.700 9.700 0 0 1 13.800 0L7.500 11.200Z" fill="#fff" />
+  </svg>
+);
+
+/** One UI signal: tapering wedge. */
+export const SamsungSignal: React.FC = () => (
+  <svg width="14" height="12" viewBox="0 0 14 12" fill="none" aria-hidden="true">
+    <path d="M13.500 1v10.500H1.200L13.500 1Z" fill="#fff" />
+  </svg>
+);

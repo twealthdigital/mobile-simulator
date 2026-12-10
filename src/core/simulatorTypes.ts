@@ -2,6 +2,8 @@ import type { PixelRatioMode } from './renderScale';
 
 export type Orientation = 'portrait' | 'landscape';
 
+export type DeviceId = 'iphone' | 'samsung';
+
 export type FaceIdStatus = 'idle' | 'scanning' | 'success' | 'failed';
 
 export type IslandMode =
@@ -32,6 +34,7 @@ export interface IncomingCallState {
 }
 
 export interface SimulatorState {
+  device: DeviceId;
   orientation: Orientation;
   volume: number; // 0 to 100
   isMuted: boolean;

@@ -20,6 +20,7 @@ export type SimulatorAction =
   | { type: 'TOGGLE_NAV_CONTROLS' }
   | { type: 'TOGGLE_DESKTOP_HEADER' }
   | { type: 'TOGGLE_TOP_SAFE_AREA' }
+  | { type: 'TOGGLE_DEVICE' }
   | { type: 'TOGGLE_TOP_BLUR' }
   | { type: 'TOGGLE_PUSH_DEFAULT_PAGES' }
   | { type: 'TOGGLE_TOUCH_DRAG' }
@@ -45,6 +46,7 @@ export type SimulatorAction =
   | { type: 'RESET_SIMULATOR' };
 
 export const INITIAL_SIMULATOR_STATE: SimulatorState = {
+  device: 'iphone',
   orientation: 'portrait',
   volume: 65,
   isMuted: false,
@@ -174,6 +176,14 @@ export function simulatorReducer(
       return {
         ...state,
         pushDefaultPagesDown: !state.pushDefaultPagesDown,
+      };
+
+    case 'TOGGLE_DEVICE':
+      return {
+        ...state,
+        device: state.device === 'iphone' ? 'samsung' : 'iphone',
+        siriOpen: false,
+        faceIdStatus: 'idle',
       };
 
     case 'TOGGLE_TOP_BLUR':
@@ -328,6 +338,7 @@ export function simulatorReducer(
     case 'RESET_SIMULATOR':
       return {
         ...INITIAL_SIMULATOR_STATE,
+        device: state.device,
         resetCounter: state.resetCounter + 1,
       };
 

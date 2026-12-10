@@ -7,6 +7,7 @@ import {
 import type { SimulatorNotification } from './core/simulatorTypes';
 import type { SiriIntent } from './core/siriUtils';
 import { computeFloatingWindowSize } from './core/windowSizing';
+import { DEVICE_SPECS } from './core/deviceSpecs';
 import { useDisplayPixelRatio } from './hooks/useDisplayPixelRatio';
 import { DesktopShell } from './components/DesktopShell';
 import {
@@ -74,6 +75,7 @@ export default function App() {
   const displayDpr = useDisplayPixelRatio();
   const floatingLayout = computeFloatingWindowSize({
     orientation: state.orientation,
+    device: state.device,
     phoneScale: state.phoneScale,
     settingsOpen: state.settingsOpen,
     maxWidth: workArea.width,
@@ -264,6 +266,8 @@ export default function App() {
         {/* Floating iPhone 18 Pro Max Centerpiece (no background outside phone) */}
         <IPhoneFrame
           orientation={state.orientation}
+          device={state.device}
+          onQuickNavigate={(url) => browserRef.current?.navigate?.(url)}
           effectiveScale={floatingLayout.effectiveScale}
           showTopSafeArea={state.showTopSafeArea}
           showTopBlur={state.showTopBlur}
@@ -299,7 +303,7 @@ export default function App() {
           <EmbeddedBrowser
             orientation={state.orientation}
             showAddressBar={state.showAddressBar}
-            builtinTopInset={!state.showTopSafeArea && state.pushDefaultPagesDown ? 48 : 0}
+            builtinTopInset={!state.showTopSafeArea && state.pushDefaultPagesDown ? DEVICE_SPECS[state.device].statusBarHeight : 0}
             showNavControls={state.showNavControls}
             touchDragMode={state.touchDragMode}
             siriOpen={state.siriOpen}
@@ -344,6 +348,7 @@ export default function App() {
           onToggleNavControls={() => dispatch({ type: 'TOGGLE_NAV_CONTROLS' })}
           onToggleTopSafeArea={() => dispatch({ type: 'TOGGLE_TOP_SAFE_AREA' })}
           onToggleTopBlur={() => dispatch({ type: 'TOGGLE_TOP_BLUR' })}
+          onToggleDevice={() => dispatch({ type: 'TOGGLE_DEVICE' })}
           onTogglePushDefaultPages={() => dispatch({ type: 'TOGGLE_PUSH_DEFAULT_PAGES' })}
           onTriggerNotification={handleTriggerSampleNotification}
           onTriggerIncomingCall={handleTriggerCall}

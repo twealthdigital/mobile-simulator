@@ -1,7 +1,10 @@
+import { DEVICE_SPECS } from '../core/deviceSpecs';
 import React from 'react';
 import {
+  ArrowLeftRight,
   Bell,
   Eye,
+  Fingerprint,
   EyeOff,
   Hand,
   Layers,
@@ -34,6 +37,7 @@ interface HardwareControlPanelProps {
   onToggleNavControls: () => void;
   onToggleTopSafeArea: () => void;
   onToggleTopBlur: () => void;
+  onToggleDevice: () => void;
   onTogglePushDefaultPages: () => void;
   onTriggerNotification: () => void;
   onTriggerIncomingCall: () => void;
@@ -67,6 +71,7 @@ export const HardwareControlPanel: React.FC<HardwareControlPanelProps> = ({
   onToggleNavControls,
   onToggleTopSafeArea,
   onToggleTopBlur,
+  onToggleDevice,
   onTogglePushDefaultPages,
   onTriggerNotification,
   onTriggerIncomingCall,
@@ -97,7 +102,7 @@ export const HardwareControlPanel: React.FC<HardwareControlPanelProps> = ({
             Hardware &amp; Studio Controls
           </h2>
           <p className="text-xs text-zinc-400 mt-0.5">
-            iPhone 18 Pro Max · {state.orientation === 'portrait' ? 'Portrait' : 'Landscape'}
+            {DEVICE_SPECS[state.device].name} · {state.orientation === 'portrait' ? 'Portrait' : 'Landscape'}
           </p>
         </div>
         <button
@@ -110,6 +115,21 @@ export const HardwareControlPanel: React.FC<HardwareControlPanelProps> = ({
           Reset
         </button>
       </div>
+
+      {/* Device switcher */}
+      <button
+        type="button"
+        onClick={onToggleDevice}
+        data-testid="device-switch"
+        aria-label={`Switch to ${state.device === 'iphone' ? 'Samsung Galaxy S24 Ultra' : 'iPhone 18 Pro Max'}`}
+        className="w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl bg-white text-black text-xs font-semibold hover:bg-zinc-200 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+      >
+        <span className="flex items-center gap-2">
+          <Smartphone className="w-4 h-4" />
+          <span>Switch to {state.device === 'iphone' ? 'Samsung S24 Ultra' : 'iPhone'}</span>
+        </span>
+        <ArrowLeftRight className="w-3.5 h-3.5" />
+      </button>
 
       {/* Primary Interaction Mode: Touch / Drag */}
       <section className="space-y-2">
@@ -247,7 +267,7 @@ export const HardwareControlPanel: React.FC<HardwareControlPanelProps> = ({
                   aria-pressed={active}
                   title={
                     mode === 'auto'
-                      ? 'Screenshot at native iPhone density (3x)'
+                      ? 'Screenshot at native density (3x)'
                       : `Screenshot at ${mode}x`
                   }
                   className={`py-1 rounded-lg text-[11px] font-medium border transition-colors ${
@@ -405,7 +425,7 @@ export const HardwareControlPanel: React.FC<HardwareControlPanelProps> = ({
 
       {/* Dynamic Island, Siri & Face ID */}
       <section className="space-y-2">
-        <p className="text-xs font-medium text-zinc-400">Dynamic Island, Siri &amp; Face ID</p>
+        <p className="text-xs font-medium text-zinc-400">{state.device === 'iphone' ? 'Dynamic Island, Siri & Face ID' : 'Camera Island, Bixby & Biometrics'}</p>
         <div className="space-y-2">
           <div className="grid grid-cols-3 gap-2">
             <button type="button" onClick={onTriggerNotification} className={btnNeutral}>
@@ -428,7 +448,7 @@ export const HardwareControlPanel: React.FC<HardwareControlPanelProps> = ({
             >
               <span className="flex items-center gap-1.5 truncate">
                 <Mic className="w-3.5 h-3.5 text-violet-400 shrink-0" />
-                <span className="truncate">Siri</span>
+                <span className="truncate">{state.device === 'iphone' ? 'Siri' : 'Bixby'}</span>
               </span>
             </button>
           </div>
@@ -439,13 +459,17 @@ export const HardwareControlPanel: React.FC<HardwareControlPanelProps> = ({
               onClick={onTriggerFaceId}
               className="flex-1 flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.11] border border-white/12 text-xs font-semibold text-white transition-colors"
             >
-              <ScanFace className="w-4 h-4 text-sky-400" />
-              <span>Trigger Face ID</span>
+              {state.device === 'iphone' ? (
+                <ScanFace className="w-4 h-4 text-sky-400" />
+              ) : (
+                <Fingerprint className="w-4 h-4 text-sky-400" />
+              )}
+              <span>{state.device === 'iphone' ? 'Trigger Face ID' : 'Trigger Biometrics'}</span>
             </button>
             <button
               type="button"
               onClick={onToggleFaceIdFailMode}
-              title="Toggle whether Face ID simulates success or failure"
+              title="Toggle whether biometric unlock simulates success or failure"
               className={`px-3 py-2.5 rounded-xl border text-xs font-medium transition-colors whitespace-nowrap ${
                 state.faceIdShouldFail
                   ? 'bg-rose-500/18 border-rose-400/45 text-rose-200'
