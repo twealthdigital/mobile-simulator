@@ -53,7 +53,8 @@ export function computeFloatingWindowSize(input: FloatingLayoutInput): FloatingL
   // never resizes the window or moves the phone; it simply slides out into that space.
   const settingsPanelWidth = 332;
   const horizontalPadding = 44;
-  const verticalPadding = 32;
+  // Includes the chassis' 12px visual bleed as well as the shell's 32px padding.
+  const verticalPadding = 44;
 
   const reservedSideWidth = dockRailWidth + settingsPanelWidth + horizontalPadding;
   const minSettingsHeight = 640;

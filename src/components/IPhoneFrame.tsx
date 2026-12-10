@@ -336,7 +336,7 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
 
         </DeviceLayer>
 
-        {/* Galaxy S24 Ultra side keys: volume rocker + power on the right edge, S Pen slot at the bottom */}
+        {/* Galaxy Ultra side keys: volume rocker + power on the right edge, S Pen slot at the bottom */}
         <DeviceLayer active={isSamsung} interactive>
           {isPortrait ? (
             <>
@@ -412,7 +412,9 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
 
         {/* Outer Brushed Titanium Chassis (edge acts as drag grip on Windows) */}
         <div
-          className="titanium-frame app-drag-region relative w-full h-full"
+          className={`titanium-frame app-drag-region relative w-full h-full ${
+            isSamsung ? 'samsung-device-chassis' : ''
+          }`}
           style={{
             padding: spec.framePad,
             borderRadius: spec.frameRadius[ri],
@@ -422,7 +424,9 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
           {/* Samsung flat titanium finish fades over the iPhone frame */}
           <div
             aria-hidden="true"
-            className="samsung-frame pointer-events-none absolute inset-0"
+            className={`samsung-frame pointer-events-none absolute inset-0 ${
+              spec.samsungFrameStyle === 'boxed' ? 'samsung-frame-boxed' : ''
+            }`}
             style={{
               borderRadius: spec.frameRadius[ri],
               opacity: isSamsung ? 1 : 0,
@@ -534,6 +538,7 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
               {/* Samsung punch-hole camera island */}
               <DeviceLayer active={isSamsung} zIndex={50}>
                 <PunchHoleIsland
+                  punchHoleSize={spec.punchHoleSize ?? 13}
                   mode={islandMode}
                   currentSiteHost={currentSiteHost}
                   faceIdStatus={faceIdStatus}

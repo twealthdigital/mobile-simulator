@@ -123,12 +123,12 @@ export const HardwareControlPanel: React.FC<HardwareControlPanelProps> = ({
         type="button"
         onClick={onToggleDevice}
         data-testid="device-switch"
-        aria-label={`Switch to ${state.device === 'iphone' ? 'Samsung Galaxy S24 Ultra' : 'iPhone 18 Pro Max'}`}
+        aria-label={`Switch to ${state.device === 'iphone' ? 'Samsung Galaxy S26 Ultra' : 'iPhone 18 Pro Max'}`}
         className="w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl bg-white text-black text-xs font-semibold hover:bg-zinc-200 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
       >
         <span className="flex items-center gap-2">
           <Smartphone className="w-4 h-4" />
-          <span>Switch to {state.device === 'iphone' ? 'Samsung S24 Ultra' : 'iPhone'}</span>
+          <span>Switch to {state.device === 'iphone' ? 'Samsung S26 Ultra' : 'iPhone'}</span>
         </span>
         <ArrowLeftRight className="w-3.5 h-3.5" />
       </button>

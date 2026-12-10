@@ -31,6 +31,7 @@ import {
   PHONE_BASE_LANDSCAPE,
   PHONE_BASE_PORTRAIT,
 } from './windowSizing';
+import { DEFAULT_MODELS, DEVICE_MODELS, MODEL_SPECS } from './deviceSpecs';
 import {
   isSafePublicProxyUrl,
   isWikipediaDomain,
@@ -150,6 +151,22 @@ test('simulatorReducer manages volume clamping, mute, orientation, Face ID, and 
   assert.equal(state.isMuted, false);
   assert.equal(state.showTopSafeArea, true);
   assert.equal(state.resetCounter, 1);
+});
+
+test('Samsung model picker keeps the current design as S26 and adds the boxed S24 family', () => {
+  assert.deepEqual(DEVICE_MODELS.samsung, [
+    's26',
+    's26plus',
+    's26ultra',
+    's24',
+    's24plus',
+    's24ultra',
+  ]);
+  assert.equal(MODEL_SPECS.s26ultra.samsungFrameStyle, 'current');
+  assert.equal(MODEL_SPECS.s24ultra.samsungFrameStyle, 'boxed');
+  assert.ok((MODEL_SPECS.s24ultra.punchHoleSize ?? 0) > (MODEL_SPECS.s26ultra.punchHoleSize ?? 0));
+  assert.equal(MODEL_SPECS.s24ultra.hasSPen, true);
+  assert.equal(DEFAULT_MODELS.samsung, 's26ultra');
 });
 
 test('touchPhysics computes release velocity, momentum decay, and swipe direction', () => {
@@ -321,6 +338,7 @@ test('window sizing: snapping is opt-in and never exceeds the available space', 
   const snapped = computeFloatingWindowSize({ ...base, deviceScaleFactor: 1.25 });
   assert.equal(legacy.effectiveScale, 0.9);
   assert.ok(Math.abs(snapped.effectiveScale - 0.9) < 0.01);
+  assert.ok(legacy.windowHeight >= legacy.phoneHeight + 44);
   const tight = computeFloatingWindowSize({ ...base, maxHeight: 700, phoneScale: 1.35, deviceScaleFactor: 2 });
   const untouched = computeFloatingWindowSize({ ...base, maxHeight: 700, phoneScale: 1.35 });
   assert.ok(tight.effectiveScale <= untouched.effectiveScale + 0.001);

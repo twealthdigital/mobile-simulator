@@ -9,6 +9,7 @@ import type {
 } from '../core/simulatorTypes';
 
 interface PunchHoleIslandProps {
+  punchHoleSize: number;
   mode: IslandMode;
   currentSiteHost: string;
   faceIdStatus: FaceIdStatus;
@@ -26,6 +27,7 @@ interface PunchHoleIslandProps {
  * compact bubble (never a long horizontal bar) for live activities.
  */
 export const PunchHoleIsland: React.FC<PunchHoleIslandProps> = ({
+  punchHoleSize,
   mode,
   currentSiteHost,
   faceIdStatus,
@@ -61,7 +63,7 @@ export const PunchHoleIsland: React.FC<PunchHoleIslandProps> = ({
         : 'w-[116px] h-[34px]'
       : mode === 'siteInfo'
       ? 'w-[150px] h-[30px]'
-      : 'w-[13px] h-[13px]';
+      : '';
 
   const tappable = mode === 'idle' || mode === 'siteInfo' || mode === 'loading';
 
@@ -74,6 +76,11 @@ export const PunchHoleIsland: React.FC<PunchHoleIslandProps> = ({
       <motion.div
         layout
         transition={{ type: 'spring', stiffness: 460, damping: 32, mass: 0.7 }}
+        style={
+          mode === 'idle' || mode === 'keyboard' || mode === 'volume'
+            ? { width: punchHoleSize, height: punchHoleSize }
+            : undefined
+        }
         onClick={() => {
           if (tappable) onToggleSiteInfo();
           else if (mode === 'notification') onDismissNotification();
@@ -90,8 +97,14 @@ export const PunchHoleIsland: React.FC<PunchHoleIslandProps> = ({
               exit={{ opacity: 0 }}
               className="absolute inset-0 flex items-center justify-center"
             >
-              <div className="w-[7px] h-[7px] rounded-full bg-[#10131c] ring-1 ring-sky-300/20 flex items-center justify-center">
-                <div className="w-[2.5px] h-[2.5px] rounded-full bg-indigo-400/40" />
+              <div
+                className="rounded-full bg-[#10131c] ring-1 ring-sky-300/20 flex items-center justify-center"
+                style={{ width: punchHoleSize * 0.54, height: punchHoleSize * 0.54 }}
+              >
+                <div
+                  className="rounded-full bg-indigo-400/40"
+                  style={{ width: punchHoleSize * 0.19, height: punchHoleSize * 0.19 }}
+                />
               </div>
             </motion.div>
           ) : mode === 'loading' ? (
