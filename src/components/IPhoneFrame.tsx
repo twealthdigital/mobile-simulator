@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import type {
   DeviceId,
@@ -14,7 +14,7 @@ import { SiriOverlay } from './SiriOverlay';
 import { VolumeHud } from './VolumeHud';
 import { SignalIcon, WifiIcon, BatteryIcon, SamsungBattery, SamsungWifi, SamsungSignal } from './StatusIcons';
 import { PunchHoleIsland } from './PunchHoleIsland';
-import { DEVICE_SPECS } from '../core/deviceSpecs';
+import { MODEL_SPECS, type ModelId } from '../core/deviceSpecs';
 
 const SWITCH_MS = 520;
 
@@ -44,6 +44,7 @@ const DeviceLayer: React.FC<{
 interface IPhoneFrameProps {
   orientation: Orientation;
   device: DeviceId;
+  modelId: ModelId;
   onQuickNavigate: (url: string) => void;
   effectiveScale: number;
   showTopSafeArea: boolean;
@@ -82,6 +83,7 @@ interface IPhoneFrameProps {
 export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
   orientation,
   device,
+  modelId,
   onQuickNavigate,
   effectiveScale,
   showTopSafeArea,
@@ -132,7 +134,19 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
 
   const isPortrait = orientation === 'portrait';
   const isSamsung = device === 'samsung';
-  const spec = DEVICE_SPECS[device];
+  const spec = MODEL_SPECS[modelId];
+
+  // Spring only when the device / model / orientation changes; a pure size change
+  // (enlarge button) applies instantly so it never feels laggy.
+  const morphKey = `${modelId}-${orientation}`;
+  const prevMorphKey = useRef(morphKey);
+  const morphing = prevMorphKey.current !== morphKey;
+  useEffect(() => {
+    prevMorphKey.current = morphKey;
+  }, [morphKey]);
+  const sizeTransition = morphing
+    ? { type: 'spring' as const, stiffness: 220, damping: 30 }
+    : { duration: 0 };
   const dims = isPortrait ? spec.portrait : spec.landscape;
   const baseW = dims.width;
   const baseH = dims.height;
@@ -154,13 +168,13 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
         width: Math.round(baseW * effectiveScale) + 12,
         height: Math.round(baseH * effectiveScale) + 12,
       }}
-      transition={{ type: 'spring', stiffness: 220, damping: 30 }}
+      transition={sizeTransition}
     >
       <motion.div
         className="relative shrink-0"
         initial={false}
         animate={{ width: baseW, height: baseH }}
-        transition={{ type: 'spring', stiffness: 220, damping: 30 }}
+        transition={sizeTransition}
         style={{
           // CSS zoom (not transform: scale) so Chromium lays out and rasterises the
           // chassis AND the embedded <webview> at the real on-screen size. A transform
@@ -176,7 +190,7 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
           width: baseW,
           height: baseH,
         }}
-        transition={{ type: 'spring', stiffness: 220, damping: 30 }}
+        transition={sizeTransition}
         data-testid="iphone-chassis"
         data-orientation={orientation}
         data-scale={effectiveScale}
@@ -356,10 +370,10 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
                 className="samsung-button absolute -right-[3.5px] top-[292px] w-[4px] h-[64px] rounded-r-sm hover:brightness-125 active:-translate-x-[1px] transition-all z-10 cursor-pointer"
               />
               {/* S Pen slot */}
-              <div
+              {spec.hasSPen && <div
                 aria-hidden="true"
                 className="absolute left-[92px] -bottom-[1.5px] w-[10px] h-[3px] rounded-b-sm bg-zinc-900 border border-white/15 z-10"
-              />
+              />}
             </>
           ) : (
             <>

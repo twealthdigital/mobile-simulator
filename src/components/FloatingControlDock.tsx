@@ -1,3 +1,4 @@
+import type { ModelId } from '../core/deviceSpecs';
 import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -31,6 +32,7 @@ interface FloatingControlDockProps {
   onToggleTopSafeArea: () => void;
   onToggleTopBlur: () => void;
   onToggleDevice: () => void;
+  onSetModel: (model: ModelId) => void;
   onTogglePushDefaultPages: () => void;
   onTriggerNotification: () => void;
   onTriggerIncomingCall: () => void;
@@ -61,6 +63,7 @@ export const FloatingControlDock: React.FC<FloatingControlDockProps> = ({
   onToggleTopSafeArea,
   onToggleTopBlur,
   onToggleDevice,
+  onSetModel,
   onTogglePushDefaultPages,
   onTriggerNotification,
   onTriggerIncomingCall,
@@ -78,11 +81,12 @@ export const FloatingControlDock: React.FC<FloatingControlDockProps> = ({
         {state.settingsOpen && (
           <motion.div
             key="settings-dropup"
-            initial={{ opacity: 0, y: 26, scale: 0.92 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 20, scale: 0.94 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 28, mass: 0.8 }}
-            style={{ transformOrigin: 'bottom right' }}
+            initial={{ opacity: 0, x: -36 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -24 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 36, mass: 0.7 }}
+            className="absolute bottom-2 left-full ml-3"
+            style={{ transformOrigin: 'left bottom' }}
           >
             <HardwareControlPanel
               state={state}
@@ -99,6 +103,7 @@ export const FloatingControlDock: React.FC<FloatingControlDockProps> = ({
               onToggleTopSafeArea={onToggleTopSafeArea}
               onToggleTopBlur={onToggleTopBlur}
               onToggleDevice={onToggleDevice}
+              onSetModel={onSetModel}
               onTogglePushDefaultPages={onTogglePushDefaultPages}
               onTriggerNotification={onTriggerNotification}
               onTriggerIncomingCall={onTriggerIncomingCall}

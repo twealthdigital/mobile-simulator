@@ -1,8 +1,18 @@
 import type { DeviceId, Orientation } from './simulatorTypes';
 
+export type ModelId =
+  | 'iphone17'
+  | 'iphone18pro'
+  | 'iphone18promax'
+  | 's24'
+  | 's24plus'
+  | 's24ultra';
+
 export interface DeviceSpec {
-  id: DeviceId;
+  id: ModelId;
+  device: DeviceId;
   name: string;
+  shortName: string;
   portrait: { width: number; height: number };
   landscape: { width: number; height: number };
   /** Outer frame / inner bezel / display corner radii (portrait, landscape). */
@@ -12,36 +22,76 @@ export interface DeviceSpec {
   framePad: number;
   bezelPad: number;
   statusBarHeight: number;
+  hasSPen: boolean;
 }
 
-export const DEVICE_SPECS: Record<DeviceId, DeviceSpec> = {
-  iphone: {
-    id: 'iphone',
-    name: 'iPhone 18 Pro Max',
-    portrait: { width: 428, height: 892 },
-    landscape: { width: 886, height: 428 },
-    frameRadius: [56, 52],
-    bezelRadius: [51.5, 47.5],
-    screenRadius: [47, 43],
-    framePad: 4.5,
-    bezelPad: 4.5,
-    statusBarHeight: 48,
-  },
-  samsung: {
-    id: 'samsung',
-    name: 'Galaxy S24 Ultra',
-    portrait: { width: 412, height: 915 },
-    landscape: { width: 915, height: 412 },
-    frameRadius: [34, 34],
-    bezelRadius: [31, 31],
-    screenRadius: [28.5, 28.5],
-    framePad: 3,
-    bezelPad: 2.5,
-    statusBarHeight: 40,
-  },
+const iphone = (
+  id: ModelId,
+  name: string,
+  shortName: string,
+  w: number,
+  h: number,
+  radius: number
+): DeviceSpec => ({
+  id,
+  device: 'iphone',
+  name,
+  shortName,
+  portrait: { width: w, height: h },
+  landscape: { width: Math.round(w * 2.07), height: w },
+  frameRadius: [radius, radius - 4],
+  bezelRadius: [radius - 4.5, radius - 8.5],
+  screenRadius: [radius - 9, radius - 13],
+  framePad: 4.5,
+  bezelPad: 4.5,
+  statusBarHeight: 48,
+  hasSPen: false,
+});
+
+const samsung = (
+  id: ModelId,
+  name: string,
+  shortName: string,
+  w: number,
+  h: number,
+  radius: number,
+  hasSPen: boolean
+): DeviceSpec => ({
+  id,
+  device: 'samsung',
+  name,
+  shortName,
+  portrait: { width: w, height: h },
+  landscape: { width: h, height: w },
+  frameRadius: [radius, radius],
+  bezelRadius: [radius - 3, radius - 3],
+  screenRadius: [radius - 5.5, radius - 5.5],
+  framePad: 3,
+  bezelPad: 2.5,
+  statusBarHeight: 40,
+  hasSPen,
+});
+
+export const MODEL_SPECS: Record<ModelId, DeviceSpec> = {
+  iphone17: iphone('iphone17', 'iPhone 17', '17', 393, 852, 52),
+  iphone18pro: iphone('iphone18pro', 'iPhone 18 Pro', '18 Pro', 402, 874, 54),
+  iphone18promax: iphone('iphone18promax', 'iPhone 18 Pro Max', '18 Pro Max', 428, 892, 56),
+  s24: samsung('s24', 'Galaxy S24', 'S24', 360, 780, 40, false),
+  s24plus: samsung('s24plus', 'Galaxy S24+', 'S24+', 384, 832, 38, false),
+  s24ultra: samsung('s24ultra', 'Galaxy S24 Ultra', 'S24 Ultra', 412, 915, 34, true),
 };
 
-export function getDeviceBase(device: DeviceId, orientation: Orientation) {
-  const spec = DEVICE_SPECS[device];
+export const DEVICE_MODELS: Record<DeviceId, ModelId[]> = {
+  iphone: ['iphone17', 'iphone18pro', 'iphone18promax'],
+  samsung: ['s24', 's24plus', 's24ultra'],
+};
+
+export const DEFAULT_MODELS: Record<DeviceId, ModelId> = {
+  iphone: 'iphone18promax',
+  samsung: 's24ultra',
+};
+
+export function getDeviceBase(device: DeviceId, orientation: Orientation, model?: ModelId) {
+  const spec = MODEL_SPECS[model ?? DEFAULT_MODELS[device]];
   return orientation === 'portrait' ? spec.portrait : spec.landscape;
 }

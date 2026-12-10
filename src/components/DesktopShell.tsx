@@ -31,8 +31,8 @@ export const DesktopShell: React.FC<DesktopShellProps> = ({ children }) => {
 
   return (
     <div
-      className={`min-h-screen w-full flex items-center justify-center relative overflow-hidden ${
-        isElectron ? 'bg-transparent' : 'bg-[#090a0d] text-zinc-100'
+      className={`min-h-screen w-full flex relative overflow-hidden ${
+        isElectron ? 'bg-transparent items-start justify-start' : 'bg-[#090a0d] text-zinc-100 items-center justify-center'
       }`}
     >
       <main className="relative z-10 flex items-center justify-center p-2 sm:p-4">

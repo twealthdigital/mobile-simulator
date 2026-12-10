@@ -1,4 +1,4 @@
-import { DEVICE_SPECS } from '../core/deviceSpecs';
+import { DEVICE_MODELS, MODEL_SPECS, type ModelId } from '../core/deviceSpecs';
 import React from 'react';
 import {
   ArrowLeftRight,
@@ -38,6 +38,7 @@ interface HardwareControlPanelProps {
   onToggleTopSafeArea: () => void;
   onToggleTopBlur: () => void;
   onToggleDevice: () => void;
+  onSetModel: (model: ModelId) => void;
   onTogglePushDefaultPages: () => void;
   onTriggerNotification: () => void;
   onTriggerIncomingCall: () => void;
@@ -72,6 +73,7 @@ export const HardwareControlPanel: React.FC<HardwareControlPanelProps> = ({
   onToggleTopSafeArea,
   onToggleTopBlur,
   onToggleDevice,
+  onSetModel,
   onTogglePushDefaultPages,
   onTriggerNotification,
   onTriggerIncomingCall,
@@ -102,7 +104,7 @@ export const HardwareControlPanel: React.FC<HardwareControlPanelProps> = ({
             Hardware &amp; Studio Controls
           </h2>
           <p className="text-xs text-zinc-400 mt-0.5">
-            {DEVICE_SPECS[state.device].name} · {state.orientation === 'portrait' ? 'Portrait' : 'Landscape'}
+            {MODEL_SPECS[state.models[state.device]].name} · {state.orientation === 'portrait' ? 'Portrait' : 'Landscape'}
           </p>
         </div>
         <button
@@ -130,6 +132,28 @@ export const HardwareControlPanel: React.FC<HardwareControlPanelProps> = ({
         </span>
         <ArrowLeftRight className="w-3.5 h-3.5" />
       </button>
+
+      {/* Model picker */}
+      <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Device model">
+        {DEVICE_MODELS[state.device].map((id) => {
+          const active = state.models[state.device] === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => onSetModel(id)}
+              aria-pressed={active}
+              className={`px-1.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-colors ${
+                active
+                  ? 'bg-sky-950 border-sky-400/60 text-sky-200'
+                  : 'bg-zinc-900 border-white/12 text-zinc-300 hover:bg-zinc-800'
+              }`}
+            >
+              {MODEL_SPECS[id].shortName}
+            </button>
+          );
+        })}
+      </div>
 
       {/* Primary Interaction Mode: Touch / Drag */}
       <section className="space-y-2">

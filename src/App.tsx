@@ -7,7 +7,8 @@ import {
 import type { SimulatorNotification } from './core/simulatorTypes';
 import type { SiriIntent } from './core/siriUtils';
 import { computeFloatingWindowSize } from './core/windowSizing';
-import { DEVICE_SPECS } from './core/deviceSpecs';
+import { MODEL_SPECS } from './core/deviceSpecs';
+import { PHONE_SCALE_STEPS } from './core/windowSizing';
 import { useDisplayPixelRatio } from './hooks/useDisplayPixelRatio';
 import { DesktopShell } from './components/DesktopShell';
 import {
@@ -76,6 +77,7 @@ export default function App() {
   const floatingLayout = computeFloatingWindowSize({
     orientation: state.orientation,
     device: state.device,
+    model: state.models[state.device],
     phoneScale: state.phoneScale,
     settingsOpen: state.settingsOpen,
     maxWidth: workArea.width,
@@ -89,6 +91,33 @@ export default function App() {
       .setWindowSize(floatingLayout.windowWidth, floatingLayout.windowHeight)
       .catch(() => {});
   }, [isElectron, floatingLayout.windowWidth, floatingLayout.windowHeight]);
+
+  // Jump straight to the next size that actually looks different on this screen
+  // (steps that are capped by the available space are skipped), so one click = one visible change.
+  const handleCycleScale = useCallback(() => {
+    const current = floatingLayout.effectiveScale;
+    const candidates = [...PHONE_SCALE_STEPS];
+    const ordered = [
+      ...candidates.filter((s) => s > state.phoneScale + 0.02),
+      ...candidates.filter((s) => s <= state.phoneScale + 0.02),
+    ];
+    for (const step of ordered) {
+      const next = computeFloatingWindowSize({
+        orientation: state.orientation,
+        device: state.device,
+        model: state.models[state.device],
+        phoneScale: step,
+        settingsOpen: state.settingsOpen,
+        maxWidth: workArea.width,
+        maxHeight: workArea.height,
+        deviceScaleFactor: displayDpr,
+      });
+      if (Math.abs(next.effectiveScale - current) > 0.005) {
+        dispatch({ type: 'SET_PHONE_SCALE', scale: step });
+        return;
+      }
+    }
+  }, [floatingLayout.effectiveScale, state.phoneScale, state.orientation, state.device, state.models, state.settingsOpen, workArea.width, workArea.height, displayDpr]);
 
   const clearVolumeHoldTimers = useCallback(() => {
     if (volumeHoldDelayRef.current !== null) {
@@ -267,6 +296,7 @@ export default function App() {
         <IPhoneFrame
           orientation={state.orientation}
           device={state.device}
+          modelId={state.models[state.device]}
           onQuickNavigate={(url) => browserRef.current?.navigate?.(url)}
           effectiveScale={floatingLayout.effectiveScale}
           showTopSafeArea={state.showTopSafeArea}
@@ -303,7 +333,7 @@ export default function App() {
           <EmbeddedBrowser
             orientation={state.orientation}
             showAddressBar={state.showAddressBar}
-            builtinTopInset={!state.showTopSafeArea && state.pushDefaultPagesDown ? DEVICE_SPECS[state.device].statusBarHeight : 0}
+            builtinTopInset={!state.showTopSafeArea && state.pushDefaultPagesDown ? MODEL_SPECS[state.models[state.device]].statusBarHeight : 0}
             showNavControls={state.showNavControls}
             touchDragMode={state.touchDragMode}
             siriOpen={state.siriOpen}
@@ -323,7 +353,7 @@ export default function App() {
         <FloatingControlDock
           state={state}
           onToggleSettings={() => dispatch({ type: 'TOGGLE_SETTINGS' })}
-          onCyclePhoneScale={() => dispatch({ type: 'CYCLE_PHONE_SCALE' })}
+          onCyclePhoneScale={handleCycleScale}
           onSetPhoneScale={(scale) => dispatch({ type: 'SET_PHONE_SCALE', scale })}
           onSetPixelRatio={(mode) => dispatch({ type: 'SET_PIXEL_RATIO', mode })}
           onCaptureScreenshot={() => {
@@ -349,6 +379,7 @@ export default function App() {
           onToggleTopSafeArea={() => dispatch({ type: 'TOGGLE_TOP_SAFE_AREA' })}
           onToggleTopBlur={() => dispatch({ type: 'TOGGLE_TOP_BLUR' })}
           onToggleDevice={() => dispatch({ type: 'TOGGLE_DEVICE' })}
+          onSetModel={(model) => dispatch({ type: 'SET_MODEL', model })}
           onTogglePushDefaultPages={() => dispatch({ type: 'TOGGLE_PUSH_DEFAULT_PAGES' })}
           onTriggerNotification={handleTriggerSampleNotification}
           onTriggerIncomingCall={handleTriggerCall}

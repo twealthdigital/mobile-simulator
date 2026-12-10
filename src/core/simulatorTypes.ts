@@ -1,4 +1,5 @@
 import type { PixelRatioMode } from './renderScale';
+import type { ModelId } from './deviceSpecs';
 
 export type Orientation = 'portrait' | 'landscape';
 
@@ -35,6 +36,7 @@ export interface IncomingCallState {
 
 export interface SimulatorState {
   device: DeviceId;
+  models: Record<DeviceId, ModelId>;
   orientation: Orientation;
   volume: number; // 0 to 100
   isMuted: boolean;

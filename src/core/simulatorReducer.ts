@@ -1,3 +1,4 @@
+import { DEFAULT_MODELS, MODEL_SPECS, type ModelId } from './deviceSpecs';
 import {
   FaceIdStatus,
   IslandMode,
@@ -21,6 +22,7 @@ export type SimulatorAction =
   | { type: 'TOGGLE_DESKTOP_HEADER' }
   | { type: 'TOGGLE_TOP_SAFE_AREA' }
   | { type: 'TOGGLE_DEVICE' }
+  | { type: 'SET_MODEL'; model: ModelId }
   | { type: 'TOGGLE_TOP_BLUR' }
   | { type: 'TOGGLE_PUSH_DEFAULT_PAGES' }
   | { type: 'TOGGLE_TOUCH_DRAG' }
@@ -47,6 +49,7 @@ export type SimulatorAction =
 
 export const INITIAL_SIMULATOR_STATE: SimulatorState = {
   device: 'iphone',
+  models: { ...DEFAULT_MODELS },
   orientation: 'portrait',
   volume: 65,
   isMuted: false,
@@ -177,6 +180,16 @@ export function simulatorReducer(
         ...state,
         pushDefaultPagesDown: !state.pushDefaultPagesDown,
       };
+
+    case 'SET_MODEL': {
+      const spec = MODEL_SPECS[action.model];
+      if (!spec) return state;
+      return {
+        ...state,
+        device: spec.device,
+        models: { ...state.models, [spec.device]: action.model },
+      };
+    }
 
     case 'TOGGLE_DEVICE':
       return {
@@ -339,6 +352,7 @@ export function simulatorReducer(
       return {
         ...INITIAL_SIMULATOR_STATE,
         device: state.device,
+        models: state.models,
         resetCounter: state.resetCounter + 1,
       };
 
