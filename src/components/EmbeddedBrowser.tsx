@@ -105,6 +105,8 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
   const scrollChromeRef = useRef(createScrollChromeState());
   const addressInputRef = useRef<HTMLInputElement | null>(null);
   const webviewElRef = useRef<ElectronWebviewElement | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const activeDomInputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const loadTimerRef = useRef<number | null>(null);
@@ -516,6 +518,8 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
         setActiveInputText(payload.value ?? '');
         onKeyboardFocusChange(true, payload.label || 'Web Input');
       } else if (e.channel === 'sim:input-blur') {
+        setAddressFocused(false);
+        addressInputRef.current?.blur();
         onKeyboardFocusChange(false);
       } else if (e.channel === 'sim:input-value') {
         const val = String(e.args?.[0] ?? '');
@@ -622,7 +626,7 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
     [addressFocused, isElectron, webviewMounted, navigateTo, onKeyboardFocusChange]
   );
 
-  const handleKeyboardDismiss = () => {
+  const handleKeyboardDismiss = useCallback(() => {
     setAddressFocused(false);
     addressInputRef.current?.blur();
     activeDomInputRef.current?.blur();
@@ -631,7 +635,25 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
       webviewElRef.current.send('sim:blur-active');
     }
     onKeyboardFocusChange(false);
-  };
+  }, [isElectron, webviewMounted, onKeyboardFocusChange]);
+
+  // Like iOS: tapping anywhere outside the keyboard (and outside the field being
+  // edited) slides the keyboard away. Taps inside the embedded <webview> are
+  // reported by the guest preload as `sim:input-blur`.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!keyboardOpen || !root) return;
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target?.closest) return;
+      if (target.closest('[data-testid="ios-keyboard"]')) return;
+      if (target.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (addressFocused && target.closest('[data-testid="browser-chrome-dock"]')) return;
+      handleKeyboardDismiss();
+    };
+    root.addEventListener('pointerdown', onPointerDown, true);
+    return () => root.removeEventListener('pointerdown', onPointerDown, true);
+  }, [keyboardOpen, addressFocused, handleKeyboardDismiss]);
 
   const focusAddressInput = () => {
     addressInputRef.current?.focus();
@@ -645,7 +667,7 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
   const showBottomDock = (showAddressBar || showNavControls) && !siriOpen;
 
   return (
-    <div className="relative flex-1 min-h-0 flex flex-col bg-[#08090c]">
+    <div ref={rootRef} className="relative flex-1 min-h-0 flex flex-col bg-[#08090c]">
       {/* Top Loading Progress Hairline */}
       {loadProgress > 0 && (
         <div
@@ -795,7 +817,7 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
       </div>
 
       {/* Latest iOS 26 Liquid Glass Bottom Dock (Collapses on scroll down, returns on scroll up) */}
-      {showBottomDock && (!keyboardOpen || addressFocused) && (() => {
+      {showBottomDock && (() => {
         const isCollapsed = scrollChromeHidden && !(keyboardOpen && addressFocused);
         return (
           <div
@@ -808,7 +830,15 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
               opacity: isCollapsed ? 0 : 1,
               paddingTop: isCollapsed ? 0 : 8,
               paddingBottom: isCollapsed ? 0 : keyboardOpen && addressFocused ? 8 : 22,
+              // Keeps the dock's in-flow height constant (8 + 14 = 22) so the page above never moves.
+              marginBottom: !isCollapsed && keyboardOpen && addressFocused ? 14 : 0,
               borderTopWidth: isCollapsed ? 0 : 1,
+              // While editing the address the dock floats above the keyboard sheet
+              // instead of resizing the page.
+              transform:
+                keyboardOpen && addressFocused && keyboardHeight > 0
+                  ? `translateY(-${Math.max(0, keyboardHeight - 14)}px)`
+                  : undefined,
             }}
             className={`relative z-30 shrink-0 overflow-hidden px-3 flex flex-col items-center gap-2 transition-all duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               isCollapsed ? 'pointer-events-none' : ''
@@ -1049,6 +1079,7 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
         compact={orientation === 'landscape'}
         onKeyAction={handleVirtualKeyAction}
         onDismiss={handleKeyboardDismiss}
+        onHeightChange={setKeyboardHeight}
       />
     </div>
   );

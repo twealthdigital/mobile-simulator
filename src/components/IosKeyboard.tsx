@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowBigUp, ChevronDown, Delete, Globe, Smile } from 'lucide-react';
 import type { VirtualKeyAction } from '../core/keyboardUtils';
@@ -11,6 +11,8 @@ interface IosKeyboardProps {
   compact?: boolean;
   onKeyAction: (action: VirtualKeyAction) => void;
   onDismiss: () => void;
+  /** Reports the rendered keyboard height (0 when hidden) so the host can float UI above it. */
+  onHeightChange?: (height: number) => void;
 }
 
 type KeyboardLayer = 'letters' | 'numbers' | 'symbols' | 'emoji';
@@ -46,13 +48,29 @@ export const IosKeyboard: React.FC<IosKeyboardProps> = ({
   compact = false,
   onKeyAction,
   onDismiss,
+  onHeightChange,
 }) => {
+  const sheetRef = useRef<HTMLDivElement | null>(null);
   const [layer, setLayer] = useState<KeyboardLayer>('letters');
   const [shiftMode, setShiftMode] = useState<'off' | 'once' | 'caps'>('off');
   const [lastShiftTap, setLastShiftTap] = useState<number>(0);
   const [pressedKey, setPressedKey] = useState<string | null>(null);
 
   const suggestions = getPredictiveSuggestions(currentText);
+
+  useEffect(() => {
+    if (!onHeightChange) return;
+    const el = sheetRef.current;
+    if (!visible || !el) {
+      onHeightChange(0);
+      return;
+    }
+    const report = () => onHeightChange(el.offsetHeight);
+    report();
+    const observer = new ResizeObserver(report);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [visible, onHeightChange, layer]);
 
   const handleShiftPress = () => {
     const now = Date.now();
@@ -91,6 +109,7 @@ export const IosKeyboard: React.FC<IosKeyboardProps> = ({
     <AnimatePresence>
       {visible && (
         <motion.div
+          ref={sheetRef}
           initial={{ y: '100%', opacity: 0.85 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: '100%', opacity: 0.85 }}
@@ -98,7 +117,7 @@ export const IosKeyboard: React.FC<IosKeyboardProps> = ({
           onMouseDown={preventBlur}
           data-testid="ios-keyboard"
           aria-label="iOS On-Screen Keyboard"
-          className="relative z-40 w-full select-none bg-[#1c1d22]/94 backdrop-blur-2xl border-t border-white/12 pt-1.5 pb-3 px-1.5 shadow-[0_-12px_36px_rgba(0,0,0,0.45)]"
+          className="absolute inset-x-0 bottom-0 z-40 w-full select-none bg-[#1c1d22] backdrop-blur-2xl border-t border-white/12 pt-1.5 pb-3 px-1.5 shadow-[0_-12px_36px_rgba(0,0,0,0.45)]"
         >
           {/* Predictive Text QuickType Bar */}
           <div className="flex items-center justify-between gap-1 px-1 pb-1.5">

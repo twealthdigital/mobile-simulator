@@ -87,6 +87,33 @@ document.addEventListener(
   true
 );
 
+// A tap (not a scroll/drag) on anything that isn't a text field dismisses the
+// simulated keyboard, like tapping outside a field on iOS.
+let tapStart: { x: number; y: number } | null = null;
+document.addEventListener(
+  'pointerdown',
+  (e) => {
+    tapStart = { x: e.clientX, y: e.clientY };
+  },
+  true
+);
+document.addEventListener(
+  'pointerup',
+  (e) => {
+    const start = tapStart;
+    tapStart = null;
+    if (!start) return;
+    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) return;
+    if (isEditable(e.target)) return;
+    if (lastFocusedElement) {
+      lastFocusedElement.blur();
+      lastFocusedElement = null;
+    }
+    ipcRenderer.sendToHost('sim:input-blur');
+  },
+  true
+);
+
 ipcRenderer.on('sim:blur-active', () => {
   if (lastFocusedElement) {
     lastFocusedElement.blur();
@@ -114,6 +141,8 @@ ipcRenderer.on('sim:virtual-key', (_event, action: VirtualKeyAction) => {
         el.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
       }
       el.blur();
+      lastFocusedElement = null;
+      ipcRenderer.sendToHost('sim:input-blur');
       return;
     }
 
