@@ -45,6 +45,8 @@ interface IPhoneFrameProps {
   orientation: Orientation;
   device: DeviceId;
   modelId: ModelId;
+  topTone: 'light' | 'dark';
+  bottomTone: 'light' | 'dark';
   onQuickNavigate: (url: string) => void;
   effectiveScale: number;
   showTopSafeArea: boolean;
@@ -84,6 +86,8 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
   orientation,
   device,
   modelId,
+  topTone,
+  bottomTone,
   onQuickNavigate,
   effectiveScale,
   showTopSafeArea,
@@ -152,6 +156,9 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
   const baseH = dims.height;
   const ri = isPortrait ? 0 : 1;
   const [edgePanelOpen, setEdgePanelOpen] = useState(false);
+  // Edge-to-edge: status bar text/icons flip dark on light pages, white on dark pages
+  const statusInk = !showTopSafeArea && topTone === 'light' ? '#0b0b0f' : '#ffffff';
+  const lightTop = !showTopSafeArea && topTone === 'light';
   const morph = `border-radius ${SWITCH_MS}ms ease, padding ${SWITCH_MS}ms ease`;
   const iphoneOnly: React.CSSProperties = {
     opacity: isSamsung ? 0 : 1,
@@ -447,8 +454,9 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
                     height: isSamsung ? 60 : isPortrait ? 70 : 58,
                     backdropFilter: 'blur(20px) saturate(165%)',
                     WebkitBackdropFilter: 'blur(20px) saturate(165%)',
-                    background:
-                      'linear-gradient(to bottom, rgba(8, 9, 12, 0.62) 0%, rgba(8, 9, 12, 0.36) 52%, rgba(8, 9, 12, 0) 100%)',
+                    background: lightTop
+                      ? 'linear-gradient(to bottom, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.34) 52%, rgba(255, 255, 255, 0) 100%)'
+                      : 'linear-gradient(to bottom, rgba(8, 9, 12, 0.62) 0%, rgba(8, 9, 12, 0.36) 52%, rgba(8, 9, 12, 0) 100%)',
                     maskImage:
                       'linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.92) 48%, rgba(0,0,0,0.45) 78%, rgba(0,0,0,0) 100%)',
                     WebkitMaskImage:
@@ -464,8 +472,12 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
                   showTopSafeArea
                     ? 'relative z-40 shrink-0 bg-black'
                     : 'absolute top-0 inset-x-0 z-40'
-                } text-white pointer-events-none`}
-                style={{ height: spec.statusBarHeight - (showTopSafeArea ? 2 : 0), transition: `height ${SWITCH_MS}ms ease` }}
+                } pointer-events-none`}
+                style={{
+                  height: spec.statusBarHeight - (showTopSafeArea ? 2 : 0),
+                  color: statusInk,
+                  transition: `height ${SWITCH_MS}ms ease, color 220ms ease`,
+                }}
               >
                 {/* iOS layer */}
                 <div
@@ -570,8 +582,13 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
               {showTopSafeArea && (
                 <div className="pointer-events-none absolute inset-x-0 bottom-1.5 z-50 flex justify-center">
                   <div
-                    className="h-[4.5px] rounded-full bg-zinc-400/55"
-                    style={{ width: isSamsung ? 96 : 124, height: isSamsung ? 3.5 : 4.5, transition: `width ${SWITCH_MS}ms ease, height ${SWITCH_MS}ms ease` }}
+                    className="rounded-full"
+                    style={{
+                      width: isSamsung ? 96 : 124,
+                      height: isSamsung ? 3.5 : 4.5,
+                      backgroundColor: bottomTone === 'light' ? 'rgba(10,10,14,0.72)' : 'rgba(255,255,255,0.72)',
+                      transition: `width ${SWITCH_MS}ms ease, height ${SWITCH_MS}ms ease, background-color 220ms ease`,
+                    }}
                   />
                 </div>
               )}

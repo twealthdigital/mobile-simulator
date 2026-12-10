@@ -272,33 +272,45 @@ if (document.readyState === 'loading') {
 }
 
 let lastSentBottomBg = '';
+let lastSentTopBg = '';
+
+function resolveBgAt(cx: number, cy: number): string {
+  const candidates: string[] = [];
+  let el = document.elementFromPoint(cx, cy) as HTMLElement | null;
+  let depth = 0;
+  while (el && depth < 14) {
+    candidates.push(window.getComputedStyle(el).backgroundColor);
+    el = el.parentElement;
+    depth += 1;
+  }
+  if (document.body) {
+    candidates.push(window.getComputedStyle(document.body).backgroundColor);
+  }
+  if (document.documentElement) {
+    candidates.push(window.getComputedStyle(document.documentElement).backgroundColor);
+  }
+  return (
+    candidates.find((c) => {
+      if (!c || c === 'transparent') return false;
+      const m = c.match(/rgba?\([^)]*,\s*([0-9.]+)\s*\)$/);
+      return !m || Number(m[1]) >= 0.2;
+    }) || 'rgb(255, 255, 255)'
+  );
+}
+
 function sampleAndEmitBottomBg() {
   try {
     const cx = Math.max(1, Math.floor(window.innerWidth / 2));
-    const cy = Math.max(1, window.innerHeight - 6);
-    const candidates: string[] = [];
-    let el = document.elementFromPoint(cx, cy) as HTMLElement | null;
-    let depth = 0;
-    while (el && depth < 14) {
-      candidates.push(window.getComputedStyle(el).backgroundColor);
-      el = el.parentElement;
-      depth += 1;
+    const bottom = resolveBgAt(cx, Math.max(1, window.innerHeight - 6));
+    if (bottom !== lastSentBottomBg) {
+      lastSentBottomBg = bottom;
+      ipcRenderer.sendToHost('sim:bottom-bg', bottom);
     }
-    if (document.body) {
-      candidates.push(window.getComputedStyle(document.body).backgroundColor);
-    }
-    if (document.documentElement) {
-      candidates.push(window.getComputedStyle(document.documentElement).backgroundColor);
-    }
-    const chosen =
-      candidates.find((c) => {
-        if (!c || c === 'transparent') return false;
-        const m = c.match(/rgba?\([^)]*,\s*([0-9.]+)\s*\)$/);
-        return !m || Number(m[1]) >= 0.2;
-      }) || 'rgb(255, 255, 255)';
-    if (chosen !== lastSentBottomBg) {
-      lastSentBottomBg = chosen;
-      ipcRenderer.sendToHost('sim:bottom-bg', chosen);
+    // Colour under the status bar, so its text/icons can flip dark/white.
+    const top = resolveBgAt(cx, 6);
+    if (top !== lastSentTopBg) {
+      lastSentTopBg = top;
+      ipcRenderer.sendToHost('sim:top-bg', top);
     }
   } catch {
     // Ignore transient DOM states

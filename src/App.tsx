@@ -48,6 +48,16 @@ export default function App() {
     height: typeof window !== 'undefined' ? window.innerHeight : 900,
   }));
 
+  const [edgeTones, setEdgeTones] = useState<{ top: 'light' | 'dark'; bottom: 'light' | 'dark' }>({
+    top: 'dark',
+    bottom: 'dark',
+  });
+  const handleEdgeTones = useCallback(
+    (next: { top: 'light' | 'dark'; bottom: 'light' | 'dark' }) =>
+      setEdgeTones((prev) => (prev.top === next.top && prev.bottom === next.bottom ? prev : next)),
+    []
+  );
+
   const browserRef = useRef<EmbeddedBrowserHandle | null>(null);
   const notifIndexRef = useRef(0);
   const volumeTimerRef = useRef<number | null>(null);
@@ -297,6 +307,8 @@ export default function App() {
           orientation={state.orientation}
           device={state.device}
           modelId={state.models[state.device]}
+          topTone={edgeTones.top}
+          bottomTone={edgeTones.bottom}
           onQuickNavigate={(url) => browserRef.current?.navigate?.(url)}
           effectiveScale={floatingLayout.effectiveScale}
           showTopSafeArea={state.showTopSafeArea}
@@ -333,6 +345,7 @@ export default function App() {
           <EmbeddedBrowser
             orientation={state.orientation}
             showAddressBar={state.showAddressBar}
+            onEdgeTonesChange={handleEdgeTones}
             builtinTopInset={!state.showTopSafeArea && state.pushDefaultPagesDown ? MODEL_SPECS[state.models[state.device]].statusBarHeight : 0}
             showNavControls={state.showNavControls}
             touchDragMode={state.touchDragMode}

@@ -45,6 +45,7 @@ interface EmbeddedBrowserProps {
   orientation: Orientation;
   showAddressBar: boolean;
   builtinTopInset?: number;
+  onEdgeTonesChange?: (tones: { top: 'light' | 'dark'; bottom: 'light' | 'dark' }) => void;
   showNavControls: boolean;
   touchDragMode: boolean;
   siriOpen: boolean;
@@ -65,6 +66,7 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
   orientation,
   showAddressBar,
   builtinTopInset = 0,
+  onEdgeTonesChange,
   showNavControls,
   touchDragMode,
   siriOpen,
@@ -113,7 +115,21 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const loadTimerRef = useRef<number | null>(null);
 
+  const [topTheme, setTopTheme] = useState<{ color: string; isLight: boolean }>({
+    color: '#090a0e',
+    isLight: false,
+  });
+
   const isBuiltinPage = currentUrl.startsWith('sim://');
+
+  const topIsLight = topTheme.isLight;
+  const bottomIsLight = dockTheme.isLight;
+  useEffect(() => {
+    onEdgeTonesChange?.({
+      top: topIsLight ? 'light' : 'dark',
+      bottom: bottomIsLight ? 'light' : 'dark',
+    });
+  }, [topIsLight, bottomIsLight, onEdgeTonesChange]);
 
   useEffect(() => {
     if (isElectron) return;
@@ -148,7 +164,17 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
       }
     }
     setDockTheme(resolveNearestScreenBg(candidates, '#090a0e'));
-  }, []);
+
+    // Colour of the page right under the status bar (first content row)
+    const topStack = document.elementsFromPoint(cx, rect.top + builtinTopInset + 2);
+    const topCandidates: string[] = [];
+    for (const el of topStack) {
+      if (scroller.contains(el) && el !== scroller) {
+        topCandidates.push(window.getComputedStyle(el).backgroundColor);
+      }
+    }
+    setTopTheme(resolveNearestScreenBg(topCandidates, '#090a0e'));
+  }, [builtinTopInset]);
 
   useEffect(() => {
     if (loadError) {
@@ -157,6 +183,7 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
     }
     if (!isBuiltinPage) {
       setDockTheme({ color: '#090a0e', isLight: false });
+      setTopTheme({ color: '#090a0e', isLight: false });
       return;
     }
 
@@ -531,6 +558,11 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
         if (rawColor) {
           setDockTheme(resolveNearestScreenBg([rawColor], '#090a0e'));
         }
+      } else if (e.channel === 'sim:top-bg') {
+        const rawTop = String(e.args?.[0] ?? '');
+        if (rawTop) {
+          setTopTheme(resolveNearestScreenBg([rawTop], '#090a0e'));
+        }
       } else if (e.channel === 'sim:scroll-chrome') {
         const dir = String(e.args?.[0] ?? '');
         if (!addressFocused && !keyboardOpen && !siriOpen) {
@@ -687,7 +719,7 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
       <div
         ref={scrollContainerRef}
         data-testid="browser-viewport"
-        style={isBuiltinPage && builtinTopInset > 0 ? { paddingTop: builtinTopInset } : undefined}
+        style={isBuiltinPage && builtinTopInset > 0 ? { paddingTop: builtinTopInset, backgroundColor: topTheme.color } : undefined}
         className={`relative flex-1 min-h-0 overflow-x-hidden ios-scroll-hide ${
           isBuiltinPage ? 'overflow-y-auto' : 'overflow-y-hidden'
         } ${
