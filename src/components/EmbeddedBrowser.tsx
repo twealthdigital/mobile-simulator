@@ -44,6 +44,7 @@ export interface EmbeddedBrowserHandle {
 interface EmbeddedBrowserProps {
   orientation: Orientation;
   showAddressBar: boolean;
+  builtinTopInset?: number;
   showNavControls: boolean;
   touchDragMode: boolean;
   siriOpen: boolean;
@@ -63,6 +64,7 @@ const DEFAULT_HOME_URL = 'sim://home';
 export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
   orientation,
   showAddressBar,
+  builtinTopInset = 0,
   showNavControls,
   touchDragMode,
   siriOpen,
@@ -685,6 +687,7 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
       <div
         ref={scrollContainerRef}
         data-testid="browser-viewport"
+        style={isBuiltinPage && builtinTopInset > 0 ? { paddingTop: builtinTopInset } : undefined}
         className={`relative flex-1 min-h-0 overflow-x-hidden ios-scroll-hide ${
           isBuiltinPage ? 'overflow-y-auto' : 'overflow-y-hidden'
         } ${

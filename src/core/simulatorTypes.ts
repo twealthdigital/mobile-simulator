@@ -43,6 +43,7 @@ export interface SimulatorState {
   showDesktopHeader: boolean;
   showTopSafeArea: boolean;
   showTopBlur: boolean;
+  pushDefaultPagesDown: boolean;
   touchDragMode: boolean;
   settingsOpen: boolean;
   phoneScale: number;

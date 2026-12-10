@@ -71,8 +71,8 @@ export const VolumeHud: React.FC<VolumeHudProps> = ({
           aria-valuenow={effectiveVolume}
           className={`pointer-events-none absolute z-40 rounded-full overflow-hidden border border-white/30 bg-zinc-900/35 backdrop-blur-2xl shadow-[0_12px_28px_rgba(0,0,0,0.48),inset_1px_1px_2px_rgba(255,255,255,0.42),inset_-1px_-1px_2px_rgba(255,255,255,0.12)] ${
             isPortrait
-              ? 'left-3 top-[134px] w-[24px] h-[146px]'
-              : 'top-14 left-6 h-[24px] w-[146px]'
+              ? 'left-3 top-[134px] w-[14px] h-[146px]'
+              : 'top-14 left-6 h-[14px] w-[146px]'
           }`}
         >
           {/* Specular liquid glass inner track */}

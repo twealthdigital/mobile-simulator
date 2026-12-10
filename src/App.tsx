@@ -299,6 +299,7 @@ export default function App() {
           <EmbeddedBrowser
             orientation={state.orientation}
             showAddressBar={state.showAddressBar}
+            builtinTopInset={!state.showTopSafeArea && state.pushDefaultPagesDown ? 48 : 0}
             showNavControls={state.showNavControls}
             touchDragMode={state.touchDragMode}
             siriOpen={state.siriOpen}
@@ -343,6 +344,7 @@ export default function App() {
           onToggleNavControls={() => dispatch({ type: 'TOGGLE_NAV_CONTROLS' })}
           onToggleTopSafeArea={() => dispatch({ type: 'TOGGLE_TOP_SAFE_AREA' })}
           onToggleTopBlur={() => dispatch({ type: 'TOGGLE_TOP_BLUR' })}
+          onTogglePushDefaultPages={() => dispatch({ type: 'TOGGLE_PUSH_DEFAULT_PAGES' })}
           onTriggerNotification={handleTriggerSampleNotification}
           onTriggerIncomingCall={handleTriggerCall}
           onTriggerFaceId={handleTriggerFaceId}

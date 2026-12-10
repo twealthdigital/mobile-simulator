@@ -34,6 +34,7 @@ interface HardwareControlPanelProps {
   onToggleNavControls: () => void;
   onToggleTopSafeArea: () => void;
   onToggleTopBlur: () => void;
+  onTogglePushDefaultPages: () => void;
   onTriggerNotification: () => void;
   onTriggerIncomingCall: () => void;
   onTriggerFaceId: () => void;
@@ -66,6 +67,7 @@ export const HardwareControlPanel: React.FC<HardwareControlPanelProps> = ({
   onToggleNavControls,
   onToggleTopSafeArea,
   onToggleTopBlur,
+  onTogglePushDefaultPages,
   onTriggerNotification,
   onTriggerIncomingCall,
   onTriggerFaceId,
@@ -300,6 +302,19 @@ export const HardwareControlPanel: React.FC<HardwareControlPanelProps> = ({
           <span>Top Blur</span>
           <span className="text-[11px] font-semibold">
             {state.showTopBlur ? 'On' : 'Off'}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onTogglePushDefaultPages}
+          aria-pressed={state.pushDefaultPagesDown}
+          title="Push built-in pages below the status bar in Edge-to-Edge mode (websites are unaffected)"
+          className={state.pushDefaultPagesDown ? btnActive : btnNeutral}
+        >
+          <span>Push Default Pages Down</span>
+          <span className="text-[11px] font-semibold">
+            {state.pushDefaultPagesDown ? 'On' : 'Off'}
           </span>
         </button>
       </section>
