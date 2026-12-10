@@ -79,7 +79,7 @@ const samsung = (
   statusBarHeight: 40,
   hasSPen,
   samsungFrameStyle: frameStyle,
-  punchHoleSize: frameStyle === 'boxed' ? 16 : 13,
+  punchHoleSize: frameStyle === 'boxed' ? 22 : 13,
 });
 
 export const MODEL_SPECS: Record<ModelId, DeviceSpec> = {

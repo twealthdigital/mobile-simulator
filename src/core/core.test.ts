@@ -227,6 +227,9 @@ test('resolveNearestScreenBg picks first opaque background and classifies light 
   assert.equal(dark.color, 'rgb(9, 10, 14)');
   assert.equal(dark.isLight, false);
 
+  const mediumGray = resolveNearestScreenBg(['rgb(128, 128, 128)']);
+  assert.equal(mediumGray.isLight, true);
+
   const fallback = resolveNearestScreenBg(['rgba(0, 0, 0, 0)', 'transparent'], '#090a0e');
   assert.equal(fallback.color, '#090a0e');
   assert.equal(fallback.isLight, false);
