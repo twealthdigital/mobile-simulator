@@ -157,8 +157,13 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
   const ri = isPortrait ? 0 : 1;
   const [edgePanelOpen, setEdgePanelOpen] = useState(false);
   // Edge-to-edge: status bar text/icons flip dark on light pages, white on dark pages
-  const statusInk = !showTopSafeArea && topTone === 'light' ? '#0b0b0f' : '#ffffff';
-  const lightTop = !showTopSafeArea && topTone === 'light';
+  const statusInk = topTone === 'light' ? '#0b0b0f' : '#ffffff';
+  const lightTop = topTone === 'light';
+  const statusBackground = showTopSafeArea
+    ? topTone === 'light'
+      ? '#ffffff'
+      : '#000000'
+    : 'transparent';
   const morph = `border-radius ${SWITCH_MS}ms ease, padding ${SWITCH_MS}ms ease`;
   const iphoneOnly: React.CSSProperties = {
     opacity: isSamsung ? 0 : 1,
@@ -474,13 +479,14 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
                 data-testid="ios-status-bar"
                 className={`${
                   showTopSafeArea
-                    ? 'relative z-40 shrink-0 bg-black'
+                    ? 'relative z-40 shrink-0'
                     : 'absolute top-0 inset-x-0 z-40'
                 } pointer-events-none`}
                 style={{
                   height: spec.statusBarHeight - (showTopSafeArea ? 2 : 0),
                   color: statusInk,
-                  transition: `height ${SWITCH_MS}ms ease, color 220ms ease`,
+                  backgroundColor: statusBackground,
+                  transition: `height ${SWITCH_MS}ms ease, color 220ms ease, background-color 220ms ease`,
                 }}
               >
                 {/* iOS layer */}

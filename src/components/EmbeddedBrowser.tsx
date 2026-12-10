@@ -163,7 +163,10 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
         candidates.push(window.getComputedStyle(el).backgroundColor);
       }
     }
-    setDockTheme(resolveNearestScreenBg(candidates, '#090a0e'));
+    const nextDockTheme = resolveNearestScreenBg(candidates, '#090a0e');
+    setDockTheme((current) =>
+      current.color === nextDockTheme.color ? current : nextDockTheme
+    );
 
     // Colour of the page right under the status bar (first content row)
     const topStack = document.elementsFromPoint(cx, rect.top + builtinTopInset + 2);
@@ -809,10 +812,37 @@ export const EmbeddedBrowser: React.FC<EmbeddedBrowserProps> = ({
                         candidates.push(win.getComputedStyle(doc.documentElement).backgroundColor || '');
                       }
                       setDockTheme(resolveNearestScreenBg(candidates, '#090a0e'));
+
+                      const topHit = doc.elementFromPoint(cx, 6) as HTMLElement | null;
+                      const topCandidates: string[] = [];
+                      let topNode: HTMLElement | null = topHit;
+                      while (topNode) {
+                        topCandidates.push(win.getComputedStyle(topNode).backgroundColor || '');
+                        topNode = topNode.parentElement;
+                      }
+                      if (doc.body) {
+                        topCandidates.push(win.getComputedStyle(doc.body).backgroundColor || '');
+                      }
+                      if (doc.documentElement) {
+                        topCandidates.push(win.getComputedStyle(doc.documentElement).backgroundColor || '');
+                      }
+                      const nextTopTheme = resolveNearestScreenBg(topCandidates, '#090a0e');
+                      setTopTheme((current) =>
+                        current.color === nextTopTheme.color ? current : nextTopTheme
+                      );
+                    };
+                    let sampleFrame = 0;
+                    const scheduleToneSample = () => {
+                      if (sampleFrame) return;
+                      sampleFrame = win.requestAnimationFrame(() => {
+                        sampleFrame = 0;
+                        sampleSameOrigin();
+                      });
                     };
                     sampleSameOrigin();
                     win.setTimeout(sampleSameOrigin, 220);
                     win.setTimeout(sampleSameOrigin, 850);
+                    win.addEventListener('scroll', scheduleToneSample, { passive: true });
                     win.addEventListener(
                       'scroll',
                       () => {

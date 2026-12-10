@@ -74,8 +74,8 @@ const samsung = (
   frameRadius: [radius, radius],
   bezelRadius: [radius - 3, radius - 3],
   screenRadius: [radius - 5.5, radius - 5.5],
-  framePad: 3,
-  bezelPad: 2.5,
+  framePad: frameStyle === 'boxed' ? 2 : 3,
+  bezelPad: frameStyle === 'boxed' ? 1.5 : 2.5,
   statusBarHeight: 40,
   hasSPen,
   samsungFrameStyle: frameStyle,
@@ -89,9 +89,9 @@ export const MODEL_SPECS: Record<ModelId, DeviceSpec> = {
   s26: samsung('s26', 'Galaxy S26', 'S26', 360, 780, 40, false),
   s26plus: samsung('s26plus', 'Galaxy S26+', 'S26+', 384, 832, 38, false),
   s26ultra: samsung('s26ultra', 'Galaxy S26 Ultra', 'S26 Ultra', 412, 915, 34, true),
-  s24: samsung('s24', 'Galaxy S24', 'S24', 360, 780, 36, false, 'boxed'),
-  s24plus: samsung('s24plus', 'Galaxy S24+', 'S24+', 384, 832, 34, false, 'boxed'),
-  s24ultra: samsung('s24ultra', 'Galaxy S24 Ultra', 'S24 Ultra', 412, 915, 30, true, 'boxed'),
+  s24: samsung('s24', 'Galaxy S24', 'S24', 360, 780, 18, false, 'boxed'),
+  s24plus: samsung('s24plus', 'Galaxy S24+', 'S24+', 384, 832, 16, false, 'boxed'),
+  s24ultra: samsung('s24ultra', 'Galaxy S24 Ultra', 'S24 Ultra', 412, 915, 14, true, 'boxed'),
 };
 
 export const DEVICE_MODELS: Record<DeviceId, ModelId[]> = {
