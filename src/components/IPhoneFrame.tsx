@@ -206,7 +206,7 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
               onClick={onToggleMute}
               title="Action Button · Toggle Silent Mode"
               aria-label="Action Button Mute Toggle"
-              className="titanium-button absolute -left-[3.5px] top-[128px] w-[4px] h-[28px] rounded-l-sm hover:brightness-125 active:translate-x-[1px] transition-all z-10 cursor-pointer"
+              className="side-key absolute -left-[3.5px] top-[128px] w-[4px] h-[28px] rounded-l-sm hover:brightness-125 active:translate-x-[1px] transition-all z-10 cursor-pointer"
             />
             {/* Volume Up */}
             <button
@@ -228,7 +228,7 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
               }}
               title="Volume Up (Hold for smooth ramp)"
               aria-label="Hardware Volume Up"
-              className={`titanium-button absolute -left-[3.5px] top-[176px] w-[4px] h-[48px] rounded-l-sm hover:brightness-125 transition-all z-10 cursor-pointer ${
+              className={`side-key absolute -left-[3.5px] top-[176px] w-[4px] h-[48px] rounded-l-sm hover:brightness-125 transition-all z-10 cursor-pointer ${
                 volumePressDirection === 'up' ? 'translate-x-[1.5px] brightness-110' : ''
               }`}
             />
@@ -252,7 +252,7 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
               }}
               title="Volume Down (Hold for smooth ramp)"
               aria-label="Hardware Volume Down"
-              className={`titanium-button absolute -left-[3.5px] top-[236px] w-[4px] h-[48px] rounded-l-sm hover:brightness-125 transition-all z-10 cursor-pointer ${
+              className={`side-key absolute -left-[3.5px] top-[236px] w-[4px] h-[48px] rounded-l-sm hover:brightness-125 transition-all z-10 cursor-pointer ${
                 volumePressDirection === 'down' ? 'translate-x-[1.5px] brightness-110' : ''
               }`}
             />
@@ -262,12 +262,7 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
               onClick={onTriggerFaceId}
               title="Side Button · Trigger Face ID"
               aria-label="Hardware Side Button Face ID"
-              className="titanium-button absolute -right-[3.5px] top-[204px] w-[4px] h-[74px] rounded-r-sm hover:brightness-125 active:-translate-x-[1px] transition-all z-10 cursor-pointer"
-            />
-            {/* Camera Control Recess */}
-            <div
-              aria-hidden="true"
-              className="absolute -right-[2px] bottom-[210px] w-[2.5px] h-[52px] rounded-r-sm bg-zinc-800 border border-white/15 z-10"
+              className="side-key absolute -right-[3.5px] top-[204px] w-[4px] h-[74px] rounded-r-sm hover:brightness-125 active:-translate-x-[1px] transition-all z-10 cursor-pointer"
             />
           </>
         ) : (
@@ -278,7 +273,7 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
               onClick={onToggleMute}
               title="Action Button · Toggle Silent Mode"
               aria-label="Action Button Mute Toggle"
-              className="titanium-button absolute top-[-3.5px] left-[128px] h-[4px] w-[28px] rounded-t-sm hover:brightness-125 z-10 cursor-pointer"
+              className="side-key absolute top-[-3.5px] left-[128px] h-[4px] w-[28px] rounded-t-sm hover:brightness-125 z-10 cursor-pointer"
             />
             <button
               type="button"
@@ -299,7 +294,7 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
               }}
               title="Volume Up"
               aria-label="Hardware Volume Up"
-              className="titanium-button absolute top-[-3.5px] left-[176px] h-[4px] w-[48px] rounded-t-sm hover:brightness-125 z-10 cursor-pointer"
+              className="side-key absolute top-[-3.5px] left-[176px] h-[4px] w-[48px] rounded-t-sm hover:brightness-125 z-10 cursor-pointer"
             />
             <button
               type="button"
@@ -320,14 +315,14 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
               }}
               title="Volume Down"
               aria-label="Hardware Volume Down"
-              className="titanium-button absolute top-[-3.5px] left-[236px] h-[4px] w-[48px] rounded-t-sm hover:brightness-125 z-10 cursor-pointer"
+              className="side-key absolute top-[-3.5px] left-[236px] h-[4px] w-[48px] rounded-t-sm hover:brightness-125 z-10 cursor-pointer"
             />
             <button
               type="button"
               onClick={onTriggerFaceId}
               title="Side Button · Trigger Face ID"
               aria-label="Hardware Side Button Face ID"
-              className="titanium-button absolute bottom-[-3.5px] left-[204px] h-[4px] w-[74px] rounded-b-sm hover:brightness-125 z-10 cursor-pointer"
+              className="side-key absolute bottom-[-3.5px] left-[204px] h-[4px] w-[74px] rounded-b-sm hover:brightness-125 z-10 cursor-pointer"
             />
           </>
         )}
@@ -346,7 +341,7 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
                 onPointerCancel={onVolumeHoldEnd}
                 title="Volume Up (Hold for smooth ramp)"
                 aria-label="Hardware Volume Up"
-                className={`samsung-button absolute -right-[3.5px] top-[168px] w-[4px] h-[44px] rounded-r-sm hover:brightness-125 transition-all z-10 cursor-pointer ${
+                className={`side-key absolute -right-[3.5px] top-[168px] w-[4px] h-[44px] rounded-r-sm hover:brightness-125 transition-all z-10 cursor-pointer ${
                   volumePressDirection === 'up' ? '-translate-x-[1.5px] brightness-110' : ''
                 }`}
               />
@@ -358,7 +353,7 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
                 onPointerCancel={onVolumeHoldEnd}
                 title="Volume Down (Hold for smooth ramp)"
                 aria-label="Hardware Volume Down"
-                className={`samsung-button absolute -right-[3.5px] top-[216px] w-[4px] h-[44px] rounded-r-sm hover:brightness-125 transition-all z-10 cursor-pointer ${
+                className={`side-key absolute -right-[3.5px] top-[216px] w-[4px] h-[44px] rounded-r-sm hover:brightness-125 transition-all z-10 cursor-pointer ${
                   volumePressDirection === 'down' ? '-translate-x-[1.5px] brightness-110' : ''
                 }`}
               />
@@ -367,7 +362,7 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
                 onClick={onTriggerFaceId}
                 title="Power Key · Trigger biometric unlock"
                 aria-label="Hardware Power Key Biometrics"
-                className="samsung-button absolute -right-[3.5px] top-[292px] w-[4px] h-[64px] rounded-r-sm hover:brightness-125 active:-translate-x-[1px] transition-all z-10 cursor-pointer"
+                className="side-key absolute -right-[3.5px] top-[292px] w-[4px] h-[64px] rounded-r-sm hover:brightness-125 active:-translate-x-[1px] transition-all z-10 cursor-pointer"
               />
               {/* S Pen slot */}
               {spec.hasSPen && <div
@@ -385,7 +380,7 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
                 onPointerCancel={onVolumeHoldEnd}
                 title="Volume Up"
                 aria-label="Hardware Volume Up"
-                className="samsung-button absolute top-[-3.5px] left-[168px] h-[4px] w-[44px] rounded-t-sm hover:brightness-125 z-10 cursor-pointer"
+                className="side-key absolute top-[-3.5px] left-[168px] h-[4px] w-[44px] rounded-t-sm hover:brightness-125 z-10 cursor-pointer"
               />
               <button
                 type="button"
@@ -395,14 +390,14 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
                 onPointerCancel={onVolumeHoldEnd}
                 title="Volume Down"
                 aria-label="Hardware Volume Down"
-                className="samsung-button absolute top-[-3.5px] left-[216px] h-[4px] w-[44px] rounded-t-sm hover:brightness-125 z-10 cursor-pointer"
+                className="side-key absolute top-[-3.5px] left-[216px] h-[4px] w-[44px] rounded-t-sm hover:brightness-125 z-10 cursor-pointer"
               />
               <button
                 type="button"
                 onClick={onTriggerFaceId}
                 title="Power Key · Trigger biometric unlock"
                 aria-label="Hardware Power Key Biometrics"
-                className="samsung-button absolute top-[-3.5px] left-[292px] h-[4px] w-[64px] rounded-t-sm hover:brightness-125 z-10 cursor-pointer"
+                className="side-key absolute top-[-3.5px] left-[292px] h-[4px] w-[64px] rounded-t-sm hover:brightness-125 z-10 cursor-pointer"
               />
             </>
           )}
@@ -426,27 +421,6 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
               opacity: isSamsung ? 1 : 0,
               transition: `${morph}, opacity ${SWITCH_MS}ms ease`,
             }}
-          />
-          {/* Antenna bands */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-[62px] left-0 w-[4.5px] h-[2px] bg-zinc-900/70"
-            style={iphoneOnly}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-[62px] right-0 w-[4.5px] h-[2px] bg-zinc-900/70"
-            style={iphoneOnly}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-[62px] left-0 w-[4.5px] h-[2px] bg-zinc-900/70"
-            style={iphoneOnly}
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-[62px] right-0 w-[4.5px] h-[2px] bg-zinc-900/70"
-            style={iphoneOnly}
           />
 
           {/* Inner OLED Bezel */}

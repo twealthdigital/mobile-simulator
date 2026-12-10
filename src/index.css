@@ -290,3 +290,17 @@
   filter: blur(14px);
   animation: siri-subtle-rim 3s ease-in-out infinite;
 }
+
+/* Physical side keys: invisible at rest (no stray edge lines at any size), still clickable.
+   A faint highlight appears only on hover so they stay discoverable. */
+.side-key {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  opacity: 0.001;
+}
+.side-key:hover,
+.side-key:focus-visible {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.22);
+}
