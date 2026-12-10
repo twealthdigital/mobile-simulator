@@ -78,15 +78,15 @@ export const HardwareControlPanel: React.FC<HardwareControlPanelProps> = ({
   const btnBase =
     'flex items-center justify-between gap-2.5 w-full px-3 py-2 rounded-xl border text-xs font-medium transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400';
 
-  const btnNeutral = `${btnBase} bg-white/[0.04] hover:bg-white/[0.09] border-white/10 text-zinc-200`;
-  const btnActive = `${btnBase} bg-sky-500/18 hover:bg-sky-500/24 border-sky-400/50 text-sky-200`;
+  const btnNeutral = `${btnBase} bg-zinc-900 hover:bg-zinc-800 border-white/12 text-zinc-200`;
+  const btnActive = `${btnBase} bg-sky-950 hover:bg-sky-900 border-sky-400/50 text-sky-200`;
 
   return (
     <aside
       aria-label="Floating Settings Panel"
       data-testid="settings-dropup-panel"
       data-floating-surface="true"
-      className="w-[312px] max-h-[calc(100vh-36px)] overflow-y-auto ios-scroll-hide shrink-0 rounded-3xl liquid-glass border border-white/12 p-4 space-y-3.5 shadow-[0_24px_54px_rgba(0,0,0,0.65)]"
+      className="w-[312px] max-h-[calc(100vh-36px)] overflow-y-auto ios-scroll-hide shrink-0 rounded-3xl bg-black border border-white/15 p-4 space-y-3.5 shadow-[0_24px_54px_rgba(0,0,0,0.65)]"
     >
       {/* Header */}
       <div className="flex items-center justify-between pb-3 border-b border-white/10">
@@ -379,7 +379,7 @@ export const HardwareControlPanel: React.FC<HardwareControlPanelProps> = ({
             className={`flex items-center justify-center gap-1.5 py-2.5 rounded-xl border text-xs font-medium transition-colors ${
               state.isMuted
                 ? 'bg-rose-500/20 border-rose-400/50 text-rose-200'
-                : 'bg-white/[0.04] hover:bg-white/[0.09] border-white/10 text-zinc-200'
+                : 'bg-zinc-900 hover:bg-zinc-800 border-white/12 text-zinc-200'
             }`}
           >
             <VolumeX className="w-3.5 h-3.5" />

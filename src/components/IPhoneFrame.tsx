@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { Wifi } from 'lucide-react';
 import type {
   FaceIdStatus,
   IncomingCallState,
@@ -12,6 +11,7 @@ import type { SiriIntent } from '../core/siriUtils';
 import { DynamicIsland } from './DynamicIsland';
 import { SiriOverlay } from './SiriOverlay';
 import { VolumeHud } from './VolumeHud';
+import { SignalIcon, WifiIcon, BatteryIcon } from './StatusIcons';
 
 interface IPhoneFrameProps {
   orientation: Orientation;
@@ -332,31 +332,19 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
                 data-testid="ios-status-bar"
                 className={`${
                   showTopSafeArea
-                    ? 'relative z-40 shrink-0 h-[46px] bg-gradient-to-b from-black/55 to-transparent'
-                    : 'absolute top-0 inset-x-0 z-40 h-[48px] drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]'
+                    ? 'relative z-40 shrink-0 h-[46px] bg-black'
+                    : 'absolute top-0 inset-x-0 z-40 h-[48px]'
                 } px-7 pt-2 flex items-center justify-between text-[12px] font-semibold tracking-tight text-white pointer-events-none transition-all duration-200`}
               >
-                <span className="font-mono-tabular w-12 text-left">{clockText}</span>
+                <span className="w-[74px] text-left text-[15px] font-semibold tracking-tight">{clockText}</span>
 
                 {/* Dynamic Island sits centered in this band */}
                 <div className="w-[120px]" aria-hidden="true" />
 
-                <div className="flex items-center gap-1.5 w-14 justify-end">
-                  {/* 5G signal bars */}
-                  <div className="flex items-end gap-[1.5px] h-2.5" aria-hidden="true">
-                    <span className="w-[2px] h-1 bg-white rounded-full" />
-                    <span className="w-[2px] h-1.5 bg-white rounded-full" />
-                    <span className="w-[2px] h-2 bg-white rounded-full" />
-                    <span className="w-[2px] h-2.5 bg-white rounded-full" />
-                  </div>
-                  <Wifi className="w-3.5 h-3.5 text-white stroke-[2.2]" />
-                  {/* Battery */}
-                  <div className="flex items-center gap-[1px]">
-                    <div className="w-[19px] h-[10px] rounded-[3px] border border-white/65 p-[1.5px] flex items-center">
-                      <div className="w-[13px] h-full bg-white rounded-[1.5px]" />
-                    </div>
-                    <div className="w-[1.5px] h-1 bg-white/65 rounded-r-sm" />
-                  </div>
+                <div className="flex items-center gap-[5px] w-[74px] justify-end">
+                  <SignalIcon />
+                  <WifiIcon />
+                  <BatteryIcon level={100} />
                 </div>
               </div>
 
@@ -413,9 +401,11 @@ export const IPhoneFrame: React.FC<IPhoneFrameProps> = ({
               />
 
               {/* Bottom Home Indicator Bar */}
-              <div className="pointer-events-none absolute inset-x-0 bottom-1.5 z-50 flex justify-center">
-                <div className="w-[124px] h-[4.5px] rounded-full bg-zinc-400/55 ring-1 ring-black/10 backdrop-blur-md" />
-              </div>
+              {showTopSafeArea && (
+                <div className="pointer-events-none absolute inset-x-0 bottom-1.5 z-50 flex justify-center">
+                  <div className="w-[124px] h-[4.5px] rounded-full bg-zinc-400/55" />
+                </div>
+              )}
 
               {/* Subtle OLED Surface Glass Reflection */}
               <div
